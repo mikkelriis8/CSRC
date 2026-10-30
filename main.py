@@ -1,13 +1,23 @@
+import logging
 from time import sleep
-from SWIOT.LogicController import LogicController
+from CSRC.LogicController import LogicController
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 if __name__ == "__main__":
-    print("Starting SWIOT Logic Controller...")
+    logger.info("Starting CSRC Logic Controller...")
     
     controller = LogicController()
     controller.start()
     
-    print("SWIOT Logic Controller is running. Press Ctrl+C to stop.")
+    logger.info("CSRC Logic Controller is running. Press Ctrl+C to stop.")
     
-    while True:
-        sleep(1)
+    try:
+        while True:
+            sleep(1)
+    except KeyboardInterrupt:
+        logger.info("Stopping CSRC Logic Controller...")
+    finally:
+        controller.stop()
+        logger.info("CSRC Logic Controller stopped.")
