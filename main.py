@@ -29,9 +29,7 @@ def main() -> None:
     try:
         controller.start()
         LOGGER.info("CSRC Logic Controller is running.")
-
-        while not _shutdown_requested.wait(timeout=1.0):
-            pass
+        _shutdown_requested.wait()
     finally:
         controller.stop()
         LOGGER.info("CSRC Logic Controller stopped.")
