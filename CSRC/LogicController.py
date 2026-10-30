@@ -1,4 +1,4 @@
-from SWIOT.MqttClient import MQTTClient, MQTTMessageHandler
+from CSRC.MqttClient import MQTTClient, MQTTMessageHandler
 
 
 class LogicController:
