@@ -1,0 +1,43 @@
+name: csrc
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.1.2-alpine
+    command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mosquitto_sub",
+          "-h",
+          "127.0.0.1",
+          "-p",
+          "1883",
+          "-t",
+          "$$SYS/broker/version",
+          "-C",
+          "1",
+          "-W",
+          "3"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 2s
+
+  logic-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      MQTT_ROOT_TOPIC: "CSRC/#"
+      LOG_LEVEL: "INFO"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+        restart: true
+    stop_grace_period: 5s

@@ -1,23 +1,41 @@
+from __future__ import annotations
+
 import logging
-from time import sleep
+import os
+import signal
+from threading import Event
+
 from CSRC.LogicController import LogicController
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-logger = logging.getLogger(__name__)
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+LOGGER = logging.getLogger(__name__)
 
-if __name__ == "__main__":
-    logger.info("Starting CSRC Logic Controller...")
-    
+_shutdown_requested = Event()
+
+
+def _request_shutdown(signum, frame) -> None:
+    LOGGER.info("Shutdown requested")
+    _shutdown_requested.set()
+
+
+def main() -> None:
+    signal.signal(signal.SIGINT, _request_shutdown)
+    signal.signal(signal.SIGTERM, _request_shutdown)
+
+    LOGGER.info("Starting CSRC Logic Controller...")
     controller = LogicController()
-    controller.start()
-    
-    logger.info("CSRC Logic Controller is running. Press Ctrl+C to stop.")
     
     try:
-        while True:
-            sleep(1)
-    except KeyboardInterrupt:
-        logger.info("Stopping CSRC Logic Controller...")
+        controller.start()
+        LOGGER.info("CSRC Logic Controller is running.")
+
+        while not _shutdown_requested.wait(timeout=1.0):
+            pass
     finally:
         controller.stop()
-        logger.info("CSRC Logic Controller stopped.")
+        LOGGER.info("CSRC Logic Controller stopped.")
+
+
+if __name__ == "__main__":
+    main()
