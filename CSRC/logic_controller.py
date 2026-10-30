@@ -4,7 +4,7 @@ import logging
 import os
 from typing import Optional
 
-from CSRC.MqttClient import MQTTClient, MQTTMessageHandler
+from CSRC.mqtt_client import MQTTClient, MQTTMessageHandler
 
 LOGGER = logging.getLogger(__name__)
 
