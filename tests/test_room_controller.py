@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import unittest
+
+from CSRC.room.room_controller import RoomController
+
+
+class RoomControllerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.room = RoomController(room_id="111", alert_delay_seconds=300.0)
+
+
+    def test_initial_state_is_unknown_and_no_alert(self) -> None:
+        state = self.room.snapshot()
+
+        self.assertIsNone(state.window_open)
+        self.assertIsNone(state.occupied)
+        self.assertFalse(state.alert_active)
+
+
+    def test_open_window_while_occupied_is_allowed(self) -> None:
+        self.room.update_occupancy(True, now=0.0)
+        actions = self.room.update_window(True, now=0.0)
+
+        self.assertEqual([], actions)
+        self.assertEqual([], self.room.tick(now=600.0))
+        self.assertFalse(self.room.snapshot().alert_active)
+
+
+    def test_open_window_and_unoccupied_starts_timer_without_immediate_alert(self) -> None:
+        self.room.update_window(True, now=100.0)
+        actions = self.room.update_occupancy(False, now=100.0)
+
+        self.assertEqual([], actions)
+        self.assertFalse(self.room.snapshot().alert_active)
+
+
+    def test_alert_activates_after_five_minutes(self) -> None:
+        self.room.update_window(True, now=100.0)
+        self.room.update_occupancy(False, now=100.0)
+
+        self.assertEqual([], self.room.tick(now=399.9))
+
+        actions = self.room.tick(now=400.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertTrue(actions[0].active)
+        self.assertEqual("window_open_while_unoccupied", actions[0].reason,)
+        self.assertTrue(self.room.snapshot().alert_active)
+
+
+    def test_active_alert_is_not_emitted_repeatedly(self) -> None:
+        self.room.update_window(True, now=0.0)
+        self.room.update_occupancy(False, now=0.0)
+
+        self.assertEqual(1, len(self.room.tick(now=300.0)))
+        self.assertEqual([], self.room.tick(now=301.0))
+        self.assertEqual([], self.room.tick(now=600.0))
+
+
+    def test_occupancy_return_clears_alert(self) -> None:
+        self.room.update_window(True, now=0.0)
+        self.room.update_occupancy(False, now=0.0)
+        self.room.tick(now=300.0)
+
+        actions = self.room.update_occupancy(True, now=301.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertFalse(actions[0].active)
+        self.assertEqual("condition_cleared", actions[0].reason)
+        self.assertFalse(self.room.snapshot().alert_active)
+
+
+    def test_closing_window_clears_alert(self) -> None:
+        self.room.update_window(True, now=0.0)
+        self.room.update_occupancy(False, now=0.0)
+        self.room.tick(now=300.0)
+
+        actions = self.room.update_window(False, now=301.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertFalse(actions[0].active)
+        self.assertFalse(self.room.snapshot().alert_active)
+
+
+    def test_timer_resets_when_condition_is_cleared(self) -> None:
+        self.room.update_window(True, now=0.0)
+        self.room.update_occupancy(False, now=0.0)
+
+        self.room.update_occupancy(True, now=200.0)
+        self.room.update_occupancy(False, now=250.0)
+
+        self.assertEqual([], self.room.tick(now=549.9))
+        self.assertEqual(1, len(self.room.tick(now=550.0)))
+
+
+    def test_unknown_occupancy_never_starts_alert_timer(self) -> None:
+        self.room.update_window(True, now=0.0)
+
+        self.assertEqual([], self.room.tick(now=1000.0))
+        self.assertFalse(self.room.snapshot().alert_active)
+
+
+    def test_invalid_alert_delay_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            RoomController(room_id="111", alert_delay_seconds=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
