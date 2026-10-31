@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+import unittest
+
+from CSRC import topics
+
+
+class TopicsTests(unittest.TestCase):
+    def test_parse_window_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/111/sensor/window")
+        
+        self.assertIsNotNone(parsed)
+        self.assertEqual("111", parsed.room_id)
+        self.assertEqual("window", parsed.sensor)
+        
+    def test_parse_occupancy_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/222/sensor/occupancy")
+        
+        self.assertIsNotNone(parsed)
+        self.assertEqual("222", parsed.room_id)
+        self.assertEqual("occupancy", parsed.sensor)
+
+    def test_unknown_sensor_is_rejected(self):
+        self.assertIsNone(topics.parse_sensor_topic("CSRC/room/333/sensor/unknown"))
+        
+    def test_unrelated_topic_is_rejected(self):
+        self.assertIsNone(topics.parse_sensor_topic("CSRC/test"))
+        
+    def test_output_topics(self):
+        self.assertEqual("CSRC/room/111/state", topics.room_state_topic("111"))
+        self.assertEqual("CSRC/room/222/command/alert", topics.alert_command_topic("222"))
+
+
+if __name__ == "__main__":
+    unittest.main()
