@@ -13,6 +13,7 @@ REQUIRED_SERVICES = {
     "logic-controller",
     "sensor-simulator",
     "dashboard",
+    "lab-controller",
 }
 
 logging.basicConfig(level=logging.INFO,
@@ -140,6 +141,7 @@ def _follow_logs() -> subprocess.Popen[str]:
             "logic-controller",
             "sensor-simulator",
             "dashboard",
+            "lab-controller",
         ],
         cwd=PROJECT_ROOT,
         shell=False,
