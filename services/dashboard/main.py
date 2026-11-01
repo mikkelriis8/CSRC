@@ -9,6 +9,8 @@ from werkzeug.serving import WSGIRequestHandler, make_server
 
 from services.dashboard.dashboard_service import DashboardService
 from services.dashboard.digital_twin_store import DigitalTwinStore
+from services.dashboard.lab_service import LabService
+from services.dashboard.lab_store import LabStore
 from services.dashboard.web_app import create_app
 
 
@@ -40,8 +42,12 @@ def main() -> None:
     port = int(os.environ.get("DASHBOARD_PORT", 8080))
 
     store = DigitalTwinStore()
+    lab_store = LabStore()
+
     dashboard_service = DashboardService(store=store)
-    app = create_app(store=store)
+    lab_service = LabService(store=lab_store)
+
+    app = create_app(store=store, lab_store=lab_store, lab_service=lab_service)
 
     server = make_server(host, port, app, threaded=True, request_handler=DashboardRequestHandler)
     server_thread = Thread(target=server.serve_forever, name="dashboard-http", daemon=True)
@@ -50,12 +56,14 @@ def main() -> None:
 
     try:
         dashboard_service.start()
+        lab_service.start()
         server_thread.start()
         LOGGER.info("CSRC Dashboard is running.")
         _shutdown_requested.wait()
     finally:
         server.shutdown()
         server_thread.join(timeout=5.0)
+        lab_service.stop()
         dashboard_service.stop()
         LOGGER.info("CSRC Dashboard stopped.")
 

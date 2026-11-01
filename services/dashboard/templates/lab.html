@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CSRC Test Lab</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='lab.css') }}">
+</head>
+<body>
+    <main class="page-shell lab-shell">
+        <nav class="site-nav" aria-label="CSRC dashboard navigation">
+            <a class="nav-brand" href="/">CSRC</a>
+            <div class="nav-links">
+                <a class="nav-link" href="/">Rooms</a>
+                <a class="nav-link active" href="/lab">Test Lab</a>
+            </div>
+        </nav>
+
+        <header class="lab-header">
+            <div>
+                <div class="lab-heading-row">
+                    <p class="eyebrow">Campus Smart Room Control</p>
+                    <span class="sandbox-badge">Sandbox</span>
+                </div>
+                <h1>Integration Test Lab</h1>
+                <p class="subtitle">
+                    Create an isolated virtual room and exercise the real CSRC room logic.
+                </p>
+            </div>
+
+            <div class="status-panel">
+                <span class="status-dot"></span>
+                <span id="lab-connection-status">Lab ready</span>
+            </div>
+        </header>
+
+        <section id="create-panel" class="lab-card create-panel">
+            <div>
+                <p class="section-kicker">Temporary environment</p>
+                <h2>Create Lab Room</h2>
+                <p class="helper-text">
+                    Lab traffic is isolated under <code>CSRC/lab/...</code> and cannot modify normal rooms.
+                </p>
+            </div>
+
+            <div class="config-grid">
+                <label>
+                    <span>Alert delay</span>
+                    <div class="input-with-unit">
+                        <input id="create-alert-delay" type="number" min="0.25" step="0.25" value="5">
+                        <small>seconds</small>
+                    </div>
+                </label>
+                <label>
+                    <span>Motion hold</span>
+                    <div class="input-with-unit">
+                        <input id="create-motion-hold" type="number" min="0.25" step="0.25" value="5">
+                        <small>seconds</small>
+                    </div>
+                </label>
+            </div>
+
+            <button id="create-session" class="primary-button" type="button">
+                Create isolated lab
+            </button>
+        </section>
+
+        <section id="lab-workspace" hidden>
+            <div class="lab-toolbar lab-card">
+                <div>
+                    <p class="section-kicker">Active session</p>
+                    <div class="session-title-row">
+                        <h2 id="session-room-name">LAB-1</h2>
+                        <code id="session-id">—</code>
+                    </div>
+                </div>
+
+                <div class="toolbar-actions">
+                    <button id="reset-session" class="secondary-button" type="button">Reset</button>
+                    <button id="delete-session" class="danger-button" type="button">Delete Lab</button>
+                </div>
+            </div>
+
+            <div class="lab-grid">
+                <section class="lab-card room-visual-card">
+                    <div class="card-heading">
+                        <div>
+                            <p class="section-kicker">Live model</p>
+                            <h2>Virtual Room</h2>
+                        </div>
+                        <span id="room-use-pill" class="room-use unknown">Unknown</span>
+                    </div>
+
+                    <div id="room-scene" class="room-scene">
+                        <div class="room-back-wall">
+                            <div id="window-visual" class="window-visual">
+                                <div class="window-frame">
+                                    <div class="window-pane"></div>
+                                </div>
+                                <span>Window</span>
+                            </div>
+
+                            <div id="hvac-visual" class="hvac-visual">
+                                <div class="hvac-unit">
+                                    <span class="hvac-grille"></span>
+                                    <span class="hvac-grille"></span>
+                                    <span class="hvac-grille"></span>
+                                </div>
+                                <div class="airflow airflow-one"></div>
+                                <div class="airflow airflow-two"></div>
+                                <span id="hvac-mode-label">UNKNOWN</span>
+                            </div>
+                        </div>
+
+                        <div class="room-floor">
+                            <div class="desk">
+                                <div class="desk-top"></div>
+                                <div class="desk-leg leg-left"></div>
+                                <div class="desk-leg leg-right"></div>
+                            </div>
+
+                            <div id="person-visual" class="person-visual">
+                                <div class="person-head"></div>
+                                <div class="person-body"></div>
+                            </div>
+
+                            <div id="presence-glow" class="presence-glow"></div>
+                            <div id="motion-waves" class="motion-waves">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+
+                        <div id="alert-beacon" class="alert-beacon">
+                            <span></span>
+                            Alert
+                        </div>
+
+                        <div class="environment-overlay">
+                            <div>
+                                <small>Temperature</small>
+                                <strong id="visual-temperature">Unknown</strong>
+                            </div>
+                            <div>
+                                <small>CO₂</small>
+                                <strong id="visual-co2">Unknown</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="live-output-grid">
+                        <div>
+                            <span class="metric-label">Room in use</span>
+                            <strong id="output-room-use">Unknown</strong>
+                        </div>
+                        <div>
+                            <span class="metric-label">HVAC</span>
+                            <strong id="output-hvac">Unknown</strong>
+                            <small id="output-hvac-reason">No decision yet</small>
+                        </div>
+                        <div id="output-alert-card">
+                            <span class="metric-label">Alert</span>
+                            <strong id="output-alert">Clear</strong>
+                            <small>Lab-only; no external notification</small>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="lab-controls-column">
+                    <section class="lab-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="section-kicker">Inputs</p>
+                                <h2>Manual Controls</h2>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="control-copy">
+                                <strong>Window</strong>
+                                <small id="window-value">Unknown</small>
+                            </div>
+                            <div class="button-pair">
+                                <button data-sensor="window" data-value="false" type="button">Close</button>
+                                <button data-sensor="window" data-value="true" type="button">Open</button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="control-copy">
+                                <strong>Occupancy</strong>
+                                <small id="occupancy-value">Unknown</small>
+                            </div>
+                            <div class="button-pair">
+                                <button data-sensor="occupancy" data-value="false" type="button">Empty</button>
+                                <button data-sensor="occupancy" data-value="true" type="button">Occupied</button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <div class="control-copy">
+                                <strong>Motion</strong>
+                                <small id="motion-value">Unknown</small>
+                            </div>
+                            <button id="detect-motion" class="secondary-button compact" type="button">
+                                Detect motion
+                            </button>
+                        </div>
+
+                        <div class="slider-control">
+                            <div class="slider-heading">
+                                <label for="temperature-input">Temperature</label>
+                                <output id="temperature-preview">22.0 °C</output>
+                            </div>
+                            <input id="temperature-input" type="range" min="10" max="35" step="0.5" value="22">
+                            <button id="apply-temperature" class="secondary-button compact" type="button">Apply temperature</button>
+                        </div>
+
+                        <div class="slider-control">
+                            <div class="slider-heading">
+                                <label for="co2-input">CO₂</label>
+                                <output id="co2-preview">700 ppm</output>
+                            </div>
+                            <input id="co2-input" type="range" min="400" max="2500" step="50" value="700">
+                            <button id="apply-co2" class="secondary-button compact" type="button">Apply CO₂</button>
+                        </div>
+                    </section>
+
+                    <section class="lab-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="section-kicker">Automation</p>
+                                <h2>Scenario Runner</h2>
+                            </div>
+                            <span id="scenario-status" class="scenario-status">Idle</span>
+                        </div>
+
+                        <label class="stacked-field">
+                            <span>Scenario</span>
+                            <select id="scenario-name">
+                                {% for scenario in scenarios %}
+                                <option value="{{ scenario }}">{{ scenario }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+
+                        <div class="scenario-timing-grid">
+                            <label>
+                                <span>Step delay</span>
+                                <input id="scenario-step-delay" type="number" min="0" step="0.25" value="1">
+                            </label>
+                            <label>
+                                <span>Return delay</span>
+                                <input id="scenario-return-delay" type="number" min="0" step="0.25" value="5">
+                            </label>
+                        </div>
+
+                        <div class="button-pair scenario-buttons">
+                            <button id="start-scenario" class="primary-button" type="button">Start scenario</button>
+                            <button id="stop-scenario" class="secondary-button" type="button">Stop</button>
+                        </div>
+                    </section>
+
+                    <section class="lab-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="section-kicker">Room configuration</p>
+                                <h2>Lab Timing</h2>
+                            </div>
+                        </div>
+                        <p class="helper-text">
+                            Change values and press Reset to recreate the temporary room with the new timings.
+                        </p>
+                        <div class="config-grid single-column">
+                            <label>
+                                <span>Alert delay</span>
+                                <div class="input-with-unit">
+                                    <input id="active-alert-delay" type="number" min="0.25" step="0.25" value="5">
+                                    <small>seconds</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>Motion hold</span>
+                                <div class="input-with-unit">
+                                    <input id="active-motion-hold" type="number" min="0.25" step="0.25" value="5">
+                                    <small>seconds</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>Heat below</span>
+                                <div class="input-with-unit">
+                                    <input id="active-hvac-min" type="number" step="0.5" value="20">
+                                    <small>°C</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>Cool above</span>
+                                <div class="input-with-unit">
+                                    <input id="active-hvac-max" type="number" step="0.5" value="24">
+                                    <small>°C</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>Ventilate above CO₂</span>
+                                <div class="input-with-unit">
+                                    <input id="active-co2-threshold" type="number" min="1" step="50" value="1000">
+                                    <small>ppm</small>
+                                </div>
+                            </label>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+
+            <section class="lab-card timeline-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="section-kicker">Observability</p>
+                        <h2>Event Timeline</h2>
+                    </div>
+                    <span class="timeline-hint">Newest events appear at the bottom</span>
+                </div>
+
+                <div id="timeline" class="timeline" aria-live="polite">
+                    <div class="timeline-empty">No Lab events yet.</div>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='lab.js') }}"></script>
+</body>
+</html>

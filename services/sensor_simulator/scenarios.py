@@ -3,6 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+AVAILABLE_SCENARIOS = (
+    "normal_use",
+    "window_left_open",
+    "window_left_open_then_return",
+    "motion_grace_period",
+    "hvac_demo",
+)
+
 SensorValue = bool | int | float
 
 
