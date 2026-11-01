@@ -3,11 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+SensorValue = bool | int | float
+
+
 @dataclass
 class ScenarioStep:
     delay_before_seconds: float
     sensor: str
-    value: bool
+    value: SensorValue
 
 
 def build_scenario(name: str, *, step_delay_seconds: float = 1.0, return_delay_seconds: float = 10.0) -> tuple[ScenarioStep, ...]:
@@ -47,6 +50,20 @@ def build_scenario(name: str, *, step_delay_seconds: float = 1.0, return_delay_s
             ScenarioStep(step_delay_seconds, "motion", True),
             ScenarioStep(step_delay_seconds, "occupancy", False),
             ScenarioStep(step_delay_seconds, "motion", False)
+        )
+
+    if name == "hvac_demo":
+        return (
+            ScenarioStep(0.0, "window", False),
+            ScenarioStep(step_delay_seconds, "occupancy", True),
+            ScenarioStep(step_delay_seconds, "temperature", 22.0),
+            ScenarioStep(step_delay_seconds, "co2", 700),
+            ScenarioStep(step_delay_seconds, "co2", 1300),
+            ScenarioStep(step_delay_seconds, "window", True),
+            ScenarioStep(step_delay_seconds, "window", False),
+            ScenarioStep(step_delay_seconds, "co2", 700),
+            ScenarioStep(step_delay_seconds, "temperature", 27.0),
+            ScenarioStep(step_delay_seconds, "temperature", 18.0),
         )
 
     raise ValueError(f"Unknown simulator scenario: {name}. Expected one of: normal_use, window_left_open, window_left_open_then_return")

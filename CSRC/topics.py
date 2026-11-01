@@ -7,12 +7,21 @@ ROOT_TOPIC = "CSRC"
 WINDOW_SENSOR = "window"
 OCCUPANCY_SENSOR = "occupancy"
 MOTION_SENSOR="motion"
+TEMPERATURE_SENSOR = "temperature"
+CO2_SENSOR = "co2"
 
-SUPPORTED_SENSORS = {
+BOOLEAN_SENSORS = {
     WINDOW_SENSOR,
     OCCUPANCY_SENSOR,
     MOTION_SENSOR,
 }
+
+NUMERIC_SENSORS = {
+    TEMPERATURE_SENSOR,
+    CO2_SENSOR,
+}
+
+SUPPORTED_SENSORS = BOOLEAN_SENSORS | NUMERIC_SENSORS
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,3 +71,10 @@ def alert_command_topic(room_id: str) -> str:
         raise ValueError("room_id must not be empty")
 
     return f"{ROOT_TOPIC}/room/{room_id}/command/alert"
+
+
+def hvac_command_topic(room_id: str) -> str:
+    if not room_id:
+        raise ValueError("room_id must not be empty")
+
+    return f"{ROOT_TOPIC}/room/{room_id}/command/hvac"

@@ -7,7 +7,7 @@ from CSRC.room.room_controller import RoomController
 
 class RoomControllerTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.room = RoomController(room_id="111", alert_delay_seconds=300.0)
+        self.room = RoomController(room_id="111", alert_delay_seconds=300.0, motion_hold_seconds=300.0)
 
 
     def test_initial_state_is_unknown_and_no_alert(self) -> None:
@@ -142,6 +142,73 @@ class RoomControllerTests(unittest.TestCase):
     def test_invalid_alert_delay_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             RoomController(room_id="111", alert_delay_seconds=0)
+
+
+    # HVAC Unit Tests
+
+    def test_hvac_waits_for_window_and_use_state(self) -> None:
+        self.room.update_temperature(22.0)
+        self.assertIsNone(self.room.evaluate_hvac())
+
+
+    def test_normal_occupied_room_enters_auto(self) -> None:
+        self.room.update_window(False, now=0.0)
+        self.room.update_occupancy(True, now=0.0)
+        self.room.update_temperature(22.0)
+        self.room.update_co2(700.0)
+
+        action = self.room.evaluate_hvac()
+
+        self.assertEqual("auto", action.mode)
+        self.assertEqual("normal_conditions", action.reason)
+
+
+    def test_same_decision_is_not_reemitted(self) -> None:
+        self.room.update_window(False, now=0.0)
+        self.room.update_occupancy(True, now=0.0)
+
+        self.assertIsNotNone(self.room.evaluate_hvac())
+        self.assertIsNone(self.room.evaluate_hvac())
+
+
+    def test_opening_window_changes_hvac_to_off(self) -> None:
+        self.room.update_window(False, now=0.0)
+        self.room.update_occupancy(True, now=0.0)
+        self.room.evaluate_hvac()
+
+        self.room.update_window(True, now=1.0)
+        action = self.room.evaluate_hvac()
+
+        self.assertEqual("off", action.mode)
+        self.assertEqual("window_open", action.reason)
+
+
+    def test_closing_window_allows_restart(self) -> None:
+        self.room.update_occupancy(True, now=0.0)
+        self.room.update_temperature(22.0)
+        self.room.update_co2(700.0)
+
+        self.room.update_window(True, now=0.0)
+        self.room.evaluate_hvac()
+
+        self.room.update_window(False, now=1.0)
+        action = self.room.evaluate_hvac()
+
+        self.assertEqual("auto", action.mode)
+
+
+    def test_high_co2_requests_ventilation(self) -> None:
+        self.room.update_window(False, now=0.0)
+        self.room.update_occupancy(True, now=0.0)
+        self.room.update_co2(1300.0)
+
+        action = self.room.evaluate_hvac()
+
+        self.assertEqual("ventilate", action.mode)
+
+    def test_negative_co2_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.room.update_co2(-1.0)
 
 
 if __name__ == "__main__":

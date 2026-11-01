@@ -40,6 +40,9 @@ services:
       ALERT_DELAY_SECONDS: "300"
       EVALUATION_INTERVAL_SECONDS: "1"
       MOTION_HOLD_SECONDS: "300"
+      HVAC_MIN_TEMPERATURE_C: "20"
+      HVAC_MAX_TEMPERATURE_C: "24"
+      HVAC_CO2_THRESHOLD_PPM: "1000"
     depends_on:
       mqtt:
         condition: service_healthy
@@ -56,7 +59,7 @@ services:
       MQTT_BROKER_PORT: "1883"
       LOG_LEVEL: "INFO"
       SIMULATOR_ROOM_ID: "111"
-      SIMULATOR_SCENARIO: "window_left_open"
+      SIMULATOR_SCENARIO: "hvac_demo"
       SIMULATOR_STEP_DELAY_SECONDS: "1"
       SIMULATOR_RETURN_DELAY_SECONDS: "10"
     depends_on:
