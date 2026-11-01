@@ -133,6 +133,7 @@ def _follow_logs() -> subprocess.Popen[str]:
             "--tail",
             "100",
             "logic-controller",
+            "sensor-simulator",
         ],
         cwd=PROJECT_ROOT,
         shell=False,

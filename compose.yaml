@@ -31,13 +31,36 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    command: ["python", "-m", "services.logic_controller.main"]
     environment:
       MQTT_BROKER_HOST: mqtt
       MQTT_BROKER_PORT: "1883"
       MQTT_ROOT_TOPIC: "CSRC/#"
       LOG_LEVEL: "INFO"
+      ALERT_DELAY_SECONDS: "300"
+      EVALUATION_INTERVAL_SECONDS: "1"
     depends_on:
       mqtt:
         condition: service_healthy
         restart: true
+    stop_grace_period: 5s
+
+  sensor-simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.sensor_simulator.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      SIMULATOR_ROOM_ID: "111"
+      SIMULATOR_SCENARIO: "window_left_open"
+      SIMULATOR_STEP_DELAY_SECONDS: "1"
+      SIMULATOR_RETURN_DELAY_SECONDS: "10"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      logic-controller:
+        condition: service_started
     stop_grace_period: 5s
