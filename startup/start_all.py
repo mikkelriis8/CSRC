@@ -8,7 +8,12 @@ import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-REQUIRED_SERVICES = {"mqtt", "logic-controller"}
+REQUIRED_SERVICES = {
+    "mqtt",
+    "logic-controller",
+    "sensor-simulator",
+    "dashboard",
+}
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s",)
@@ -134,6 +139,7 @@ def _follow_logs() -> subprocess.Popen[str]:
             "100",
             "logic-controller",
             "sensor-simulator",
+            "dashboard",
         ],
         cwd=PROJECT_ROOT,
         shell=False,
@@ -161,6 +167,8 @@ def main() -> int:
         _show_status()
 
         LOGGER.info("MQTT broker: localhost:1883")
+        LOGGER.info("Dashboard: http://localhost:8080")
+
         logs_process = _follow_logs()
         return_code = logs_process.wait()
 

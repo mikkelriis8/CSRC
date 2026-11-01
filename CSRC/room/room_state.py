@@ -17,4 +17,4 @@ class RoomState:
 
     alert_active: bool = False
     hvac_mode: str | None = None
-    hvad_reason: str | None = None
+    hvac_reason: str | None = None

@@ -50,6 +50,26 @@ def parse_sensor_topic(topic: str) -> SensorTopic | None:
     return SensorTopic(room_id=room_id, sensor=sensor)
 
 
+def parse_room_state_topic(topic: str) -> str | None:
+    parts = topic.split("/")
+
+    if len(parts) != 4:
+        return None
+
+    root, room_segment, room_id, state_segment = parts
+
+    if root != ROOT_TOPIC:
+        return None
+    if room_segment != "room":
+        return None
+    if state_segment != "state":
+        return None
+    if not room_id or room_id == "+":
+        return None
+
+    return room_id
+
+
 def sensor_topic(room_id: str, sensor: str) -> str:
     if not room_id:
         raise ValueError("room_id must not be empty")
@@ -64,6 +84,10 @@ def room_state_topic(room_id: str) -> str:
         raise ValueError("room_id must not be empty")
 
     return f"{ROOT_TOPIC}/room/{room_id}/state"
+
+
+def room_state_subscription() -> str:
+    return f"{ROOT_TOPIC}/room/+/state"
 
 
 def alert_command_topic(room_id: str) -> str:

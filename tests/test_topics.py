@@ -46,6 +46,18 @@ class TopicsTests(unittest.TestCase):
         self.assertEqual(topics.CO2_SENSOR, parsed.sensor)
 
 
+    def test_room_state_subscription(self):
+        self.assertEqual("CSRC/room/+/state", topics.room_state_subscription())
+
+
+    def test_parse_room_state_topic(self):
+        self.assertEqual("111", topics.parse_room_state_topic("CSRC/room/111/state"),)
+
+
+    def test_invalid_room_state_topic_is_rejected(self):
+        self.assertIsNone(topics.parse_room_state_topic("CSRC/room/111/sensor/window"))
+
+
     def test_unknown_sensor_is_rejected(self):
         self.assertIsNone(topics.parse_sensor_topic("CSRC/room/111/sensor/unknown"))
 

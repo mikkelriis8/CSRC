@@ -113,7 +113,7 @@ class RoomController:
                     return None
 
                 self.__state.hvac_mode = decision.mode.value
-                self.__state.hvad_reason = decision.reason
+                self.__state.hvac_reason = decision.reason
 
                 return HVACAction(mode=decision.mode.value, reason=decision.reason)
 
@@ -133,7 +133,7 @@ class RoomController:
 
 
     def __same_hvac_state(self, decision: HVACDecision) -> bool:
-        return self.__state.hvac_mode == decision.mode.value and self.__state.hvad_reason == decision.reason
+        return self.__state.hvac_mode == decision.mode.value and self.__state.hvac_reason == decision.reason
 
 
     def __evaluate_alert(self, now: float) -> list[AlertAction]:
