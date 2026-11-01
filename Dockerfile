@@ -9,6 +9,6 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY CSRC ./CSRC
-COPY main.py ./main.py
+COPY services ./services
 
-CMD ["python", "main.py"]
+CMD ["python", "-m", "services.logic_controller.main"]

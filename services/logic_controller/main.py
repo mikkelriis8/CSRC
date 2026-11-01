@@ -5,7 +5,7 @@ import os
 import signal
 from threading import Event
 
-from CSRC.logic_controller import LogicController
+from services.logic_controller.logic_controller import LogicController
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
