@@ -19,7 +19,7 @@ class MQTTMessageHandler:
     topic: str
     payload: str
     json: Any = field(init=False, default=None)
-    
+
     def __post_init__(self) -> None:
         try:
             self.json = json.loads(self.payload)
@@ -29,20 +29,20 @@ class MQTTMessageHandler:
 
 class MQTTClient:
     DEFAULT_ROOT_TOPIC = "CSRC/#"
-    
+
     def __init__(self,
                  host: str,
                  on_message_clbk: Callable[[MQTTMessageHandler], None],
                  port: int = 1883,
                  topics: Optional[list[str]] = None):
-        
+
         self.__host = host
         self.__port = port
         self.__on_message_clbk = on_message_clbk
-        
+
         root_topic = os.getenv("MQTT_ROOT_TOPIC", self.DEFAULT_ROOT_TOPIC)
         self.__topics = list(topics) if topics is not None else [root_topic]
-        
+
         self.__client = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
                                     reconnect_on_failure=True)
         self.__client.on_connect = self.__on_connect
@@ -54,11 +54,11 @@ class MQTTClient:
         self.__stop_worker = Event()
         self.__events_queue: Queue[MQTTMessage] = Queue()
         self.__subscriber_thread = Thread(target=self.__worker, name="mqtt-message-worker", daemon=True)
-        
+
     @property
     def connected(self) -> bool:
         return self.__connected.is_set()
-    
+
     def connect(self) -> None:
         if self.connected:
             return
@@ -69,7 +69,7 @@ class MQTTClient:
         LOGGER.info("Connecting to MQTT broker at %s:%s", self.__host, self.__port)
         self.__client.connect(self.__host, self.__port, keepalive=60)
         self.__client.loop_start()
-        
+
     def disconnect(self) -> None:
         self.__stop_worker.set()
 
@@ -81,7 +81,7 @@ class MQTTClient:
 
         if self.__subscriber_thread.is_alive():
             self.__subscriber_thread.join(timeout=2)
-    
+
     def publish(self, topic: str, payload: str | bytes | dict[str, Any] | list[Any], *, qos: int = 0, retain: bool = False,) -> None:
         if isinstance(payload, (dict, list)):
             payload = json.dumps(payload)
@@ -90,8 +90,8 @@ class MQTTClient:
 
         if result.rc != mqtt.MQTT_ERR_SUCCESS:
             LOGGER.warning("MQTT publish failed: topic=%s reason_code=%s", topic, result.rc,)
-    
-    
+
+
     def __on_connect(self, client: mqtt.Client, userdata: Any, connect_flags: mqtt.ConnectFlags, reason_code: mqtt.ReasonCode, properties: Optional[mqtt.Properties],) -> None:
         if reason_code.is_failure:
             LOGGER.error("MQTT connection failed: %s", reason_code)
@@ -104,8 +104,8 @@ class MQTTClient:
             client.subscribe(topic)
 
         LOGGER.info("Connected to MQTT broker %s:%s; subscribed to %s", self.__host, self.__port, ", ".join(self.__topics),)
-    
-    
+
+
     def __on_disconnect(self, client: mqtt.Client, userdata: Any, disconnect_flags: mqtt.DisconnectFlags, reason_code: mqtt.ReasonCode, properties: Optional[mqtt.Properties],) -> None:
         self.__connected.clear()
 
@@ -113,12 +113,12 @@ class MQTTClient:
             LOGGER.info("Disconnected from MQTT broker")
         else:
             LOGGER.warning("MQTT connection lost (%s). The client will try to reconnect.", reason_code,)
-    
-    
+
+
     def __on_message(self, client: mqtt.Client, userdata: Any, msg: MQTTMessage,) -> None:
         self.__events_queue.put(msg)
-    
-    
+
+
     def __worker(self) -> None:
         while not self.__stop_worker.is_set():
             try:

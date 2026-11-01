@@ -31,7 +31,7 @@ class LogicController:
     ) -> None:
         self.__mqtt_host = mqtt_host or os.getenv("MQTT_BROKER_HOST", self.DEFAULT_MQTT_BROKER_HOST)
         self.__mqtt_port = mqtt_port or int(os.getenv("MQTT_BROKER_PORT", str(self.DEFAULT_MQTT_BROKER_PORT)))
-        
+
         self.__alert_delay_seconds = (
             alert_delay_seconds
             if alert_delay_seconds is not None
@@ -47,9 +47,9 @@ class LogicController:
             if evaluation_interval_seconds is not None
             else float(os.getenv("EVALUATION_INTERVAL_SECONDS", str(self.DEFAULT_EVALUATION_INTERVAL_SECONDS)))
         )
-        
+
         self.__mqtt_client = MQTTClient(host=self.__mqtt_host, port=self.__mqtt_port, on_message_clbk=self.__mqtt_event_received)
-        
+
         self.__room_manager = RoomManager(alert_delay_seconds=self.__alert_delay_seconds, motion_hold_seconds=self.__motion_hold_seconds)
         self.__scheduler = Scheduler(interval_seconds=self.__evaluation_interval_seconds, callback=self.__evaluate_rooms, name="room-evaluation")
 
@@ -66,13 +66,13 @@ class LogicController:
 
     def __mqtt_event_received(self, message: MQTTMessageHandler):
         sensor_topic = topics.parse_sensor_topic(message.topic)
-        
+
         if sensor_topic is None:
             LOGGER.debug("Ignoring unsupported MQTT topic: %s", message.topic)
             return
-        
+
         value = self.__extract_boolean_value(message)
-        
+
         if value is None:
             LOGGER.warning('Ignoring invalid payload on %s. Expected JSON: {"value": true|false}', message.topic)
             return
@@ -93,7 +93,7 @@ class LogicController:
 
         else:
             return
-        
+
         self.__publish_actions(room, actions)
         self.__publish_room_state(room)
 
@@ -103,10 +103,10 @@ class LogicController:
             before_state = room.snapshot()
             actions = room.tick()
             after_state = room.snapshot()
-            
+
             if actions:
                 self.__publish_actions(room, actions)
-                
+
             if actions or before_state != after_state:
                 self.__publish_room_state(room)
 
@@ -115,7 +115,7 @@ class LogicController:
     def __extract_boolean_value(message: MQTTMessageHandler) -> bool | None:
         if not isinstance(message.json, dict):
             return None
-        
+
         value = message.json.get("value")
         return value if isinstance(value, bool) else None
 

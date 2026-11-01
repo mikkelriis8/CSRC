@@ -23,12 +23,12 @@ class SensorTopic:
 
 def parse_sensor_topic(topic: str) -> SensorTopic | None:
     parts = topic.split("/")
-    
+
     if len(parts) != 5:
         return None
-    
+
     root, room_segment, room_id, sensor_segment, sensor = parts
-    
+
     if root != ROOT_TOPIC:
         return None
     if room_segment != "room" or sensor_segment != "sensor":
@@ -37,7 +37,7 @@ def parse_sensor_topic(topic: str) -> SensorTopic | None:
         return None
     if sensor not in SUPPORTED_SENSORS:
         return None
-    
+
     return SensorTopic(room_id=room_id, sensor=sensor)
 
 
