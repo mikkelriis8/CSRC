@@ -39,6 +39,7 @@ services:
       LOG_LEVEL: "INFO"
       ALERT_DELAY_SECONDS: "300"
       EVALUATION_INTERVAL_SECONDS: "1"
+      MOTION_HOLD_SECONDS: "300"
     depends_on:
       mqtt:
         condition: service_healthy

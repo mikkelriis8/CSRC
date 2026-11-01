@@ -54,6 +54,20 @@ class RoomManagerTests(unittest.TestCase):
         self.assertTrue(actions[0].active)
 
 
+    def test_motion_hold_propagates(self) -> None:
+        manager = RoomManager(alert_delay_seconds=300.0, motion_hold_seconds=10.0)
+        room = manager.get_or_create("111")
+
+        room.update_motion(True, now=0.0)
+        room.update_occupancy(False, now=0.0)
+
+        room.tick(now=9.9)
+        self.assertTrue(room.snapshot().room_in_use)
+
+        room.tick(now=10.0)
+        self.assertFalse(room.snapshot().room_in_use)
+
+
     def test_empty_room_id_is_rejected(self) -> None:
         manager = RoomManager()
 

@@ -25,7 +25,7 @@ def main() -> None:
 
     LOGGER.info("Starting CSRC Logic Controller...")
     controller = LogicController()
-    
+
     try:
         controller.start()
         LOGGER.info("CSRC Logic Controller is running.")

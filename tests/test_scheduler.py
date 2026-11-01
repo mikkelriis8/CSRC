@@ -10,7 +10,7 @@ class SchedulerTests(unittest.TestCase):
         called = Event()
         count = 0
         lock = Lock()
-        
+
         def callback() -> None:
             nonlocal count
             with lock:
@@ -28,12 +28,12 @@ class SchedulerTests(unittest.TestCase):
 
         with lock:
             self.assertGreaterEqual(count, 2)
-    
-           
+
+
     def test_stop_prevents_future_callbacks(self):
         count = 0
         lock = Lock()
-        
+
         def callback() -> None:
             nonlocal count
             with lock:
@@ -51,8 +51,8 @@ class SchedulerTests(unittest.TestCase):
 
         with lock:
             self.assertEqual(count_after_stop, count)
-            
-            
+
+
     def test_interval_must_be_positive(self):
         with self.assertRaises(ValueError):
             Scheduler(0, lambda: None)

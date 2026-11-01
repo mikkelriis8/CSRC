@@ -30,6 +30,12 @@ class SensorSimulatorScenarioTests(unittest.TestCase):
         self.assertTrue(scenario[-1].value)
         self.assertEqual(10.0, scenario[-1].delay_before_seconds)
 
+    def test_motion_scenario(self):
+        scenario = build_scenario("motion_grace_period")
+
+        values = [x.value for x in scenario if x.sensor == "motion"]
+        self.assertEqual([True, False], values)
+
     def test_unknown_scenario_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             build_scenario("does_not_exist")
