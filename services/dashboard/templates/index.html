@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CSRC Digital Twin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <main class="page-shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">Campus Smart Room Control</p>
+                <h1>Digital Twin Dashboard</h1>
+                <p class="subtitle">Live room state reconstructed from MQTT</p>
+            </div>
+
+            <div class="status-panel">
+                <span class="status-dot"></span>
+                <span id="connection-status">Dashboard online</span>
+            </div>
+        </header>
+
+        <section class="summary">
+            <div>
+                <span class="summary-label">Rooms</span>
+                <strong id="room-count">0</strong>
+            </div>
+            <div>
+                <span class="summary-label">Active alerts</span>
+                <strong id="alert-count">0</strong>
+            </div>
+        </section>
+
+        <section id="empty-state" class="empty-state">
+            <h2>No room twins yet</h2>
+            <p>
+                Waiting for retained room state on
+                <code>CSRC/room/+/state</code>.
+            </p>
+        </section>
+
+        <section id="room-grid" class="room-grid" aria-live="polite"></section>
+    </main>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>
