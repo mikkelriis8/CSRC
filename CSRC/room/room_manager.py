@@ -9,7 +9,14 @@ LOGGER = logging.getLogger(__name__)
 
 
 class RoomManager:
-    def __init__(self, alert_delay_seconds: float = 300.0, motion_hold_seconds: float = 300.0) -> None:
+    def __init__(
+        self,
+        alert_delay_seconds: float = 300.0,
+        motion_hold_seconds: float = 300.0,
+        hvac_min_temperature_c: float = 20.0,
+        hvac_max_temperature_c: float = 24.0,
+        hvac_co2_threshold_ppm: float = 1000.0,
+    ) -> None:
         if alert_delay_seconds <= 0:
             raise ValueError("alert_delay_seconds must be greater than zero")
         if motion_hold_seconds <= 0:
@@ -17,6 +24,10 @@ class RoomManager:
 
         self.__alert_delay_seconds = alert_delay_seconds
         self.__motion_hold_seconds = motion_hold_seconds
+        self.__hvac_min_temperature_c = hvac_min_temperature_c
+        self.__hvac_max_temperature_c = hvac_max_temperature_c
+        self.__hvac_co2_threshold_ppm = hvac_co2_threshold_ppm
+
         self.__rooms: dict[str, RoomController] = {}
         self.__lock = Lock()
 
@@ -28,9 +39,15 @@ class RoomManager:
             room = self.__rooms.get(room_id)
 
             if room is None:
-                room = RoomController(room_id=room_id, alert_delay_seconds=self.__alert_delay_seconds, motion_hold_seconds=self.__motion_hold_seconds)
+                room = RoomController(
+                    room_id=room_id,
+                    alert_delay_seconds=self.__alert_delay_seconds,
+                    motion_hold_seconds=self.__motion_hold_seconds,
+                    hvac_min_temperature_c=self.__hvac_min_temperature_c,
+                    hvac_max_temperature_c=self.__hvac_max_temperature_c,
+                    hvac_co2_threshold_ppm=self.__hvac_co2_threshold_ppm
+                )
                 self.__rooms[room_id] = room
-
                 LOGGER.info("Created room controller for room %s (alert delay %.1fs, motion hold %.1fs)", room_id, self.__alert_delay_seconds, self.__motion_hold_seconds)
 
             return room

@@ -11,7 +11,7 @@ class TopicsTests(unittest.TestCase):
 
         self.assertIsNotNone(parsed)
         self.assertEqual("111", parsed.room_id)
-        self.assertEqual("window", parsed.sensor)
+        self.assertEqual(topics.WINDOW_SENSOR, parsed.sensor)
 
 
     def test_parse_occupancy_sensor_topic(self):
@@ -19,7 +19,7 @@ class TopicsTests(unittest.TestCase):
 
         self.assertIsNotNone(parsed)
         self.assertEqual("222", parsed.room_id)
-        self.assertEqual("occupancy", parsed.sensor)
+        self.assertEqual(topics.OCCUPANCY_SENSOR, parsed.sensor)
 
 
     def test_parse_motion_sensor_topic(self):
@@ -27,11 +27,27 @@ class TopicsTests(unittest.TestCase):
 
         self.assertIsNotNone(parsed)
         self.assertEqual("333", parsed.room_id)
-        self.assertEqual("motion", parsed.sensor)
+        self.assertEqual(topics.MOTION_SENSOR, parsed.sensor)
+
+
+    def test_parse_temperature_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/444/sensor/temperature")
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual("444", parsed.room_id)
+        self.assertEqual(topics.TEMPERATURE_SENSOR, parsed.sensor)
+
+
+    def test_parse_co2_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/555/sensor/co2")
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual("555", parsed.room_id)
+        self.assertEqual(topics.CO2_SENSOR, parsed.sensor)
 
 
     def test_unknown_sensor_is_rejected(self):
-        self.assertIsNone(topics.parse_sensor_topic("CSRC/room/333/sensor/unknown"))
+        self.assertIsNone(topics.parse_sensor_topic("CSRC/room/111/sensor/unknown"))
 
 
     def test_unrelated_topic_is_rejected(self):
@@ -42,6 +58,7 @@ class TopicsTests(unittest.TestCase):
         self.assertEqual("CSRC/room/111/state", topics.room_state_topic("111"))
         self.assertEqual("CSRC/room/222/command/alert", topics.alert_command_topic("222"))
         self.assertEqual("CSRC/room/333/sensor/motion", topics.sensor_topic("333", topics.MOTION_SENSOR))
+        self.assertEqual("CSRC/room/444/command/hvac", topics.hvac_command_topic("444"))
 
 
 if __name__ == "__main__":

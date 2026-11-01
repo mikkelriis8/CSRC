@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass, replace
 from threading import Lock
 
+from CSRC.environment.hvac_controller import HVACController, HVACDecision
 from CSRC.occupancy.occupancy_estimator import OccupancyEstimator
 from CSRC.room.room_state import RoomState
 
@@ -14,8 +15,22 @@ class AlertAction:
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class HVACAction:
+    mode: str
+    reason: str
+
+
 class RoomController:
-    def __init__(self, room_id: str, alert_delay_seconds: float = 300.0, motion_hold_seconds: float = 300.0) -> None:
+    def __init__(
+        self,
+        room_id: str,
+        alert_delay_seconds: float = 300.0,
+        motion_hold_seconds: float = 300.0,
+        hvac_min_temperature_c: float = 20.0,
+        hvac_max_temperature_c: float = 24.0,
+        hvac_co2_threshold_ppm: float = 1000.0,
+    ) -> None:
         if not room_id:
             raise ValueError("room_id must not be empty")
         if alert_delay_seconds <= 0:
@@ -25,21 +40,25 @@ class RoomController:
 
         self.__state = RoomState(room_id=room_id)
         self.__alert_delay_seconds = alert_delay_seconds
-        self.__motion_hold_seconds = motion_hold_seconds
         self.__violation_started_at: float | None = None
         self.__lock = Lock()
-        self.__occupancy_estimator = OccupancyEstimator(motion_hold_seconds=self.__motion_hold_seconds)
+
+        self.__occupancy_estimator = OccupancyEstimator(motion_hold_seconds=motion_hold_seconds)
+        self.__hvac_controller = HVACController(min_temperature_c=hvac_min_temperature_c, max_temperature_c=hvac_max_temperature_c, co2_threshold_ppm=hvac_co2_threshold_ppm)
+
 
     @property
     def room_id(self) -> str:
         return self.__state.room_id
+
 
     def update_window(self, window_open: bool, *, now: float | None = None) -> list[AlertAction]:
         with self.__lock:
             t = self.__current_time(now)
             self.__state.window_open = window_open
             self.__refresh_room_in_use(t)
-            return self.__evaluate(t)
+            return self.__evaluate_alert(t)
+
 
     def update_occupancy(self, occupied: bool, *, now: float | None = None) -> list[AlertAction]:
         with self.__lock:
@@ -47,7 +66,8 @@ class RoomController:
             self.__state.occupied = occupied
             self.__occupancy_estimator.update_occupancy(occupied)
             self.__refresh_room_in_use(t)
-            return self.__evaluate(t)
+            return self.__evaluate_alert(t)
+
 
     def update_motion(self, motion_detected: bool, *, now: float | None = None) -> list[AlertAction]:
         with self.__lock:
@@ -55,35 +75,75 @@ class RoomController:
             self.__state.motion_detected = motion_detected
             self.__occupancy_estimator.update_motion(motion_detected, now=t)
             self.__refresh_room_in_use(t)
-            return self.__evaluate(t)
+            return self.__evaluate_alert(t)
+
+
+    def update_temperature(self, temperature_c: float) -> None:
+        with self.__lock:
+            self.__state.temperature_c = temperature_c
+
+
+    def update_co2(self, co2_ppm: float) -> None:
+        if co2_ppm < 0:
+            raise ValueError("co2_ppm must be zero or greater")
+        with self.__lock:
+            self.__state.co2_ppm = co2_ppm
+
 
     def tick(self, *, now: float | None = None) -> list[AlertAction]:
         with self.__lock:
             t = self.__current_time(now)
             self.__refresh_room_in_use(t)
-            return self.__evaluate(t)
+            return self.__evaluate_alert(t)
+
+
+    def evaluate_hvac(self) -> HVACAction | None:
+            with self.__lock:
+                decision = self.__hvac_controller.decide(
+                    window_open=self.__state.window_open,
+                    room_in_use=self.__state.room_in_use,
+                    temperature_c=self.__state.temperature_c,
+                    co2_ppm=self.__state.co2_ppm,
+                )
+
+                if decision is None:
+                    return None
+
+                if self.__same_hvac_state(decision):
+                    return None
+
+                self.__state.hvac_mode = decision.mode.value
+                self.__state.hvad_reason = decision.reason
+
+                return HVACAction(mode=decision.mode.value, reason=decision.reason)
+
 
     def snapshot(self) -> RoomState:
         with self.__lock:
             return replace(self.__state)
 
+
     @staticmethod
     def __current_time(now: float | None) -> float:
         return time.monotonic() if now is None else now
 
+
     def __refresh_room_in_use(self, now: float) -> None:
         self.__state.room_in_use = self.__occupancy_estimator.estimate(now=now)
 
-    def __evaluate(self, now: float) -> list[AlertAction]:
+
+    def __same_hvac_state(self, decision: HVACDecision) -> bool:
+        return self.__state.hvac_mode == decision.mode.value and self.__state.hvad_reason == decision.reason
+
+
+    def __evaluate_alert(self, now: float) -> list[AlertAction]:
         violation_active = self.__state.window_open is True and self.__state.room_in_use is False
 
         if not violation_active:
             self.__violation_started_at = None
-
             if self.__state.alert_active:
                 self.__state.alert_active = False
                 return [AlertAction(active=False, reason="condition_cleared")]
-
             return []
 
         if self.__violation_started_at is None:
