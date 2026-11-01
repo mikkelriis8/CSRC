@@ -58,6 +58,44 @@ class RoomControllerTests(unittest.TestCase):
         self.assertEqual([], self.room.tick(now=600.0))
 
 
+    def test_recent_motion_keeps_room_in_use(self) -> None:
+        self.room.update_motion(True, now=100.0)
+        self.room.update_occupancy(False, now=110.0)
+
+        self.assertTrue(self.room.snapshot().room_in_use)
+
+
+    def test_motion_expiry_then_alert_delay(self) -> None:
+        self.room.update_window(True, now=0.0)
+        self.room.update_motion(True, now=0.0)
+        self.room.update_occupancy(False, now=10.0)
+
+        self.assertEqual([], self.room.tick(now=299.9))
+        self.assertEqual([], self.room.tick(now=300.0))
+        self.assertEqual([], self.room.tick(now=599.9))
+
+        actions = self.room.tick(now=600.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertTrue(actions[0].active)
+
+
+    def test_motion_clears_alert(self):
+        self.room.update_window(True, now=0.0)
+        self.room.update_occupancy(False, now=0.0)
+
+        actions = self.room.tick(now=300.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertTrue(actions[0].active)
+
+        actions = self.room.update_motion(True, now=301.0)
+
+        self.assertEqual(1, len(actions))
+        self.assertFalse(actions[0].active)
+        self.assertTrue(self.room.snapshot().room_in_use)
+
+
     def test_occupancy_return_clears_alert(self) -> None:
         self.room.update_window(True, now=0.0)
         self.room.update_occupancy(False, now=0.0)

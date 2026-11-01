@@ -18,6 +18,7 @@ class LogicController:
     DEFAULT_MQTT_BROKER_HOST = "localhost"
     DEFAULT_MQTT_BROKER_PORT = 1883
     DEFAULT_ALERT_DELAY_SECONDS = 300.0
+    DEFAULT_MOTION_HOLD_SECONDS = 300.0
     DEFAULT_EVALUATION_INTERVAL_SECONDS = 1.0
 
     def __init__(
@@ -25,6 +26,7 @@ class LogicController:
         mqtt_host: Optional[str] = None,
         mqtt_port: Optional[int] = None,
         alert_delay_seconds: Optional[float] = None,
+        motion_hold_seconds: Optional[float] = None,
         evaluation_interval_seconds: Optional[float] = None,
     ) -> None:
         self.__mqtt_host = mqtt_host or os.getenv("MQTT_BROKER_HOST", self.DEFAULT_MQTT_BROKER_HOST)
@@ -35,6 +37,11 @@ class LogicController:
             if alert_delay_seconds is not None
             else float(os.getenv("ALERT_DELAY_SECONDS", str(self.DEFAULT_ALERT_DELAY_SECONDS)))
         )
+        self.__motion_hold_seconds = (
+            motion_hold_seconds
+            if motion_hold_seconds is not None
+            else float(os.getenv("MOTION_HOLD_SECONDS", str(self.DEFAULT_MOTION_HOLD_SECONDS)))
+        )
         self.__evaluation_interval_seconds = (
             evaluation_interval_seconds
             if evaluation_interval_seconds is not None
@@ -43,7 +50,7 @@ class LogicController:
         
         self.__mqtt_client = MQTTClient(host=self.__mqtt_host, port=self.__mqtt_port, on_message_clbk=self.__mqtt_event_received)
         
-        self.__room_manager = RoomManager(alert_delay_seconds=self.__alert_delay_seconds)
+        self.__room_manager = RoomManager(alert_delay_seconds=self.__alert_delay_seconds, motion_hold_seconds=self.__motion_hold_seconds)
         self.__scheduler = Scheduler(interval_seconds=self.__evaluation_interval_seconds, callback=self.__evaluate_rooms, name="room-evaluation")
 
 
@@ -69,17 +76,21 @@ class LogicController:
         if value is None:
             LOGGER.warning('Ignoring invalid payload on %s. Expected JSON: {"value": true|false}', message.topic)
             return
-        
+
         room = self.__room_manager.get_or_create(sensor_topic.room_id)
-        
+
         if sensor_topic.sensor == topics.WINDOW_SENSOR:
             actions = room.update_window(value)
             LOGGER.info("Room %s window_open=%s", room.room_id, value)
-            
+
         elif sensor_topic.sensor == topics.OCCUPANCY_SENSOR:
             actions = room.update_occupancy(value)
             LOGGER.info("Room %s occupied=%s", room.room_id, value)
-            
+
+        elif sensor_topic.sensor == topics.MOTION_SENSOR:
+            actions = room.update_motion(value)
+            LOGGER.info("Room %s motion_detected=%s", room.room_id, value)
+
         else:
             return
         
@@ -89,13 +100,15 @@ class LogicController:
 
     def __evaluate_rooms(self):
         for room in self.__room_manager.get_all():
+            before_state = room.snapshot()
             actions = room.tick()
+            after_state = room.snapshot()
             
-            if not actions:
-                continue
-            
-            self.__publish_actions(room, actions)
-            self.__publish_room_state(room)
+            if actions:
+                self.__publish_actions(room, actions)
+                
+            if actions or before_state != after_state:
+                self.__publish_room_state(room)
 
 
     @staticmethod
