@@ -7,6 +7,7 @@ from threading import Lock
 from CSRC.environment.hvac_controller import HVACController, HVACDecision
 from CSRC.occupancy.occupancy_estimator import OccupancyEstimator
 from CSRC.room.room_state import RoomState
+from CSRC.equipment.equipment_logic import EquipmentLogic
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +46,7 @@ class RoomController:
 
         self.__occupancy_estimator = OccupancyEstimator(motion_hold_seconds=motion_hold_seconds)
         self.__hvac_controller = HVACController(min_temperature_c=hvac_min_temperature_c, max_temperature_c=hvac_max_temperature_c, co2_threshold_ppm=hvac_co2_threshold_ppm)
+        self.__equipment_logic = EquipmentLogic(self.__state);
 
 
     @property
@@ -75,6 +77,7 @@ class RoomController:
             self.__state.motion_detected = motion_detected
             self.__occupancy_estimator.update_motion(motion_detected, now=t)
             self.__refresh_room_in_use(t)
+            self.__equipment_logic.update_light(self.__state.motion_detected)
             return self.__evaluate_alert(t)
 
 
@@ -94,6 +97,7 @@ class RoomController:
         with self.__lock:
             t = self.__current_time(now)
             self.__refresh_room_in_use(t)
+            self.__equipment_logic.tick(now=t)
             return self.__evaluate_alert(t)
 
 

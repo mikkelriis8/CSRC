@@ -10,6 +10,7 @@ from CSRC.mqtt_client import MQTTClient, MQTTMessageHandler
 from CSRC.room.room_controller import AlertAction, HVACAction, RoomController
 from CSRC.room.room_manager import RoomManager
 from CSRC.scheduler import Scheduler
+from CSRC.equipment.equipment_logic import EquipmentLogic
 
 LOGGER = logging.getLogger(__name__)
 
@@ -102,6 +103,13 @@ class LogicController:
             elif sensor_topic.sensor == topics.MOTION_SENSOR:
                 alert_actions = room.update_motion(value)
                 LOGGER.info("Room %s motion_detected=%s", room.room_id, value)
+
+            #idea: Only log while light is active. 
+            elif sensor_topic.sensor == topics.LIGHT_SENSOR:
+                if value is True:
+                    #No alert actions as this is simply to tell the log the light is on.
+                    LOGGER.info("Room %s light=%s", room.room_id, value)
+                
 
         elif sensor_topic.sensor in topics.NUMERIC_SENSORS:
             value = self.__extract_numeric_value(message)

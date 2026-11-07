@@ -10,6 +10,7 @@ class RoomState:
     window_open: bool | None = None
     occupied: bool | None = None
     motion_detected: bool | None = None
+    light: bool | None = None
     temperature_c: float | None = None
     co2_ppm: float | None = None
 

@@ -77,6 +77,11 @@ class LabSession:
                 self.__require_bool(sensor, value)
                 alert_actions = self.__room.update_motion(value, now=now)
 
+            elif sensor == topics.LIGHT_SENSOR:
+                self.__require_bool(sensor, value)
+            #Not sure if Light sensor needs to be here?
+            #Light sensor just logs, meanwhile light is turned on via update_motion.
+
             elif sensor == topics.TEMPERATURE_SENSOR:
                 numeric = self.__require_number(sensor, value)
                 self.__room.update_temperature(numeric)
