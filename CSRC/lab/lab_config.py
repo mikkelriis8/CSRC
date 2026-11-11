@@ -9,6 +9,7 @@ DEFAULT_MOTION_HOLD_SECONDS = 5.0
 DEFAULT_HVAC_MIN_TEMPERATURE_C = 20.0
 DEFAULT_HVAC_MAX_TEMPERATURE_C = 24.0
 DEFAULT_HVAC_CO2_THRESHOLD_PPM = 1000.0
+DEFAULT_POWER_THRESHOLD_KWH = 30.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +19,7 @@ class LabConfig:
     hvac_min_temperature_c: float = DEFAULT_HVAC_MIN_TEMPERATURE_C
     hvac_max_temperature_c: float = DEFAULT_HVAC_MAX_TEMPERATURE_C
     hvac_co2_threshold_ppm: float = DEFAULT_HVAC_CO2_THRESHOLD_PPM
+    power_threshold_kwh: float = DEFAULT_POWER_THRESHOLD_KWH
 
     def __post_init__(self) -> None:
         if self.alert_delay_seconds <= 0:
@@ -28,6 +30,8 @@ class LabConfig:
             raise ValueError("hvac_min_temperature_c must be lower than hvac_max_temperature_c")
         if self.hvac_co2_threshold_ppm <= 0:
             raise ValueError("hvac_co2_threshold_ppm must be greater than zero")
+        if self.power_threshold_kwh <= 0:
+            raise ValueError("power_threshold_kwh must be greater than zero")
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any] | None) -> "LabConfig":
@@ -42,6 +46,7 @@ class LabConfig:
             hvac_min_temperature_c=cls.__number(payload, "hvac_min_temperature_c", DEFAULT_HVAC_MIN_TEMPERATURE_C,),
             hvac_max_temperature_c=cls.__number(payload, "hvac_max_temperature_c", DEFAULT_HVAC_MAX_TEMPERATURE_C,),
             hvac_co2_threshold_ppm=cls.__number(payload, "hvac_co2_threshold_ppm", DEFAULT_HVAC_CO2_THRESHOLD_PPM,),
+            power_threshold_kwh=cls.__number(payload, "power_threshold_kwh", DEFAULT_POWER_THRESHOLD_KWH)
         )
 
 

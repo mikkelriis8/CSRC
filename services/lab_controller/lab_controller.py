@@ -437,6 +437,8 @@ class LabController:
             rendered = f"{float(value):.1f} °C"
         elif sensor == "co2":
             rendered = f"{float(value):.0f} ppm"
+        elif sensor == "power":
+            rendered = f"{float(value):.0f} kwh"
         else:
             rendered = str(value)
 

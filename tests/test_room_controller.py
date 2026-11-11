@@ -26,14 +26,12 @@ class RoomControllerTests(unittest.TestCase):
         self.assertEqual([], self.room.tick(now=600.0))
         self.assertFalse(self.room.snapshot().alert_active)
 
-
     def test_open_window_and_unoccupied_starts_timer_without_immediate_alert(self) -> None:
         self.room.update_window(True, now=100.0)
         actions = self.room.update_occupancy(False, now=100.0)
 
         self.assertEqual([], actions)
         self.assertFalse(self.room.snapshot().alert_active)
-
 
     def test_alert_activates_after_five_minutes(self) -> None:
         self.room.update_window(True, now=100.0)
@@ -47,7 +45,6 @@ class RoomControllerTests(unittest.TestCase):
         self.assertTrue(actions[0].active)
         self.assertEqual("window_open_while_unoccupied", actions[0].reason,)
         self.assertTrue(self.room.snapshot().alert_active)
-
 
     def test_active_alert_is_not_emitted_repeatedly(self) -> None:
         self.room.update_window(True, now=0.0)

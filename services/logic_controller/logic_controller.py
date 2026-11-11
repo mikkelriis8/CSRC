@@ -109,7 +109,6 @@ class LogicController:
                 if value is True:
                     #No alert actions as this is simply to tell the log the light is on.
                     LOGGER.info("Room %s light=%s", room.room_id, value)
-                
 
         elif sensor_topic.sensor in topics.NUMERIC_SENSORS:
             value = self.__extract_numeric_value(message)
@@ -128,6 +127,14 @@ class LogicController:
                     self.__log_invalid_payload(message)
                     return
                 LOGGER.info("Room %s co2_ppm=%.1f", room.room_id, value)
+
+            elif sensor_topic.sensor == topics.POWER_SENSOR:
+                try:
+                    room.update_power(value)
+                except ValueError:
+                    self.__log_invalid_payload(message)
+                    return
+                LOGGER.info("Room %s power_kwh=%.1f", room.room_id, value)
 
         self.__publish_alert_actions(room, alert_actions)
 

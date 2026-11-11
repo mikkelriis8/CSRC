@@ -90,6 +90,10 @@ class LabSession:
                 numeric = self.__require_number(sensor, value)
                 self.__room.update_co2(numeric)
 
+            elif sensor == topics.POWER_SENSOR:
+                numeric = self.__require_number(sensor, value)
+                self.__room.update_power(numeric)
+
             else:
                 raise ValueError(f"Unsupported sensor: {sensor}")
 

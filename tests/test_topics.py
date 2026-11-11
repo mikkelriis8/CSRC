@@ -29,6 +29,13 @@ class TopicsTests(unittest.TestCase):
         self.assertEqual("333", parsed.room_id)
         self.assertEqual(topics.MOTION_SENSOR, parsed.sensor)
 
+    def test_parse_light_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/777/sensor/light")
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual("777", parsed.room_id)
+        self.assertEqual(topics.LIGHT_SENSOR, parsed.sensor)
+
 
     def test_parse_temperature_sensor_topic(self):
         parsed = topics.parse_sensor_topic("CSRC/room/444/sensor/temperature")
@@ -44,6 +51,13 @@ class TopicsTests(unittest.TestCase):
         self.assertIsNotNone(parsed)
         self.assertEqual("555", parsed.room_id)
         self.assertEqual(topics.CO2_SENSOR, parsed.sensor)
+
+    def test_parse_power_sensor_topic(self):
+        parsed = topics.parse_sensor_topic("CSRC/room/666/sensor/power")
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual("666", parsed.room_id)
+        self.assertEqual(topics.POWER_SENSOR, parsed.sensor)
 
 
     def test_room_state_subscription(self):
