@@ -14,6 +14,8 @@ REQUIRED_SERVICES = {
     "sensor-simulator",
     "dashboard",
     "lab-controller",
+    "notification-service",
+    "mailpit",
 }
 
 logging.basicConfig(level=logging.INFO,
@@ -142,6 +144,7 @@ def _follow_logs() -> subprocess.Popen[str]:
             "sensor-simulator",
             "dashboard",
             "lab-controller",
+            "notification-service",
         ],
         cwd=PROJECT_ROOT,
         shell=False,
@@ -170,6 +173,7 @@ def main() -> int:
 
         LOGGER.info("MQTT broker: localhost:1883")
         LOGGER.info("Dashboard: http://localhost:8080")
+        LOGGER.info("Mailpit inbox: http://localhost:8025")
 
         logs_process = _follow_logs()
         return_code = logs_process.wait()

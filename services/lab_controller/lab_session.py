@@ -5,7 +5,7 @@ from threading import Lock
 
 from CSRC import topics
 from CSRC.lab.lab_config import LabConfig
-from CSRC.room.room_controller import AlertAction, HVACAction, RoomController
+from CSRC.room.room_controller import AlertAction, HVACAction, NotificationAction, RoomController
 from CSRC.room.room_state import RoomState
 
 
@@ -15,6 +15,7 @@ class LabEvaluation:
     after: RoomState
     alert_actions: tuple[AlertAction, ...]
     hvac_action: HVACAction | None
+    notification_action: NotificationAction | None = None
 
 
 class LabSession:
@@ -89,9 +90,10 @@ class LabSession:
                 raise ValueError(f"Unsupported sensor: {sensor}")
 
             hvac_action = self.__room.evaluate_hvac()
+            notification_action = self.__room.evaluate_notification(now=now) if self.__config.enable_test_notifications else None
             after = self.__room.snapshot()
 
-            return LabEvaluation(before=before, after=after, alert_actions=tuple(alert_actions), hvac_action=hvac_action)
+            return LabEvaluation(before=before, after=after, alert_actions=tuple(alert_actions), hvac_action=hvac_action, notification_action=notification_action)
 
 
     def tick(self, *, now: float | None = None) -> LabEvaluation:
@@ -99,9 +101,10 @@ class LabSession:
             before = self.__room.snapshot()
             alert_actions = self.__room.tick(now=now)
             hvac_action = self.__room.evaluate_hvac()
+            notification_action = self.__room.evaluate_notification(now=now) if self.__config.enable_test_notifications else None
             after = self.__room.snapshot()
 
-            return LabEvaluation(before=before, after=after, alert_actions=tuple(alert_actions), hvac_action=hvac_action)
+            return LabEvaluation(before=before, after=after, alert_actions=tuple(alert_actions), hvac_action=hvac_action, notification_action=notification_action)
 
 
     def __create_room(self, config: LabConfig) -> RoomController:
@@ -112,6 +115,7 @@ class LabSession:
             hvac_min_temperature_c=config.hvac_min_temperature_c,
             hvac_max_temperature_c=config.hvac_max_temperature_c,
             hvac_co2_threshold_ppm=config.hvac_co2_threshold_ppm,
+            notification_delay_seconds=config.notification_delay_seconds,
         )
 
 
