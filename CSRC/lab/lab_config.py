@@ -6,6 +6,7 @@ from typing import Any
 
 DEFAULT_ALERT_DELAY_SECONDS = 5.0
 DEFAULT_MOTION_HOLD_SECONDS = 5.0
+DEFAULT_NOTIFICATION_DELAY_SECONDS = 5.0
 DEFAULT_HVAC_MIN_TEMPERATURE_C = 20.0
 DEFAULT_HVAC_MAX_TEMPERATURE_C = 24.0
 DEFAULT_HVAC_CO2_THRESHOLD_PPM = 1000.0
@@ -16,6 +17,8 @@ DEFAULT_POWER_THRESHOLD_KWH = 30.0
 class LabConfig:
     alert_delay_seconds: float = DEFAULT_ALERT_DELAY_SECONDS
     motion_hold_seconds: float = DEFAULT_MOTION_HOLD_SECONDS
+    notification_delay_seconds: float = DEFAULT_NOTIFICATION_DELAY_SECONDS
+    enable_test_notifications: bool = False
     hvac_min_temperature_c: float = DEFAULT_HVAC_MIN_TEMPERATURE_C
     hvac_max_temperature_c: float = DEFAULT_HVAC_MAX_TEMPERATURE_C
     hvac_co2_threshold_ppm: float = DEFAULT_HVAC_CO2_THRESHOLD_PPM
@@ -26,6 +29,10 @@ class LabConfig:
             raise ValueError("alert_delay_seconds must be greater than zero")
         if self.motion_hold_seconds <= 0:
             raise ValueError("motion_hold_seconds must be greater than zero")
+        if self.notification_delay_seconds <= 0:
+            raise ValueError("notification_delay_seconds must be greater than zero")
+        if not isinstance(self.enable_test_notifications, bool):
+            raise ValueError("enable_test_notifications must be boolean")
         if self.hvac_min_temperature_c >= self.hvac_max_temperature_c:
             raise ValueError("hvac_min_temperature_c must be lower than hvac_max_temperature_c")
         if self.hvac_co2_threshold_ppm <= 0:
@@ -43,6 +50,8 @@ class LabConfig:
         return cls(
             alert_delay_seconds=cls.__number(payload, "alert_delay_seconds", DEFAULT_ALERT_DELAY_SECONDS,),
             motion_hold_seconds=cls.__number(payload, "motion_hold_seconds", DEFAULT_MOTION_HOLD_SECONDS,),
+            notification_delay_seconds=cls.__number(payload, "notification_delay_seconds", DEFAULT_NOTIFICATION_DELAY_SECONDS,),
+            enable_test_notifications=cls.__boolean(payload, "enable_test_notifications", False),
             hvac_min_temperature_c=cls.__number(payload, "hvac_min_temperature_c", DEFAULT_HVAC_MIN_TEMPERATURE_C,),
             hvac_max_temperature_c=cls.__number(payload, "hvac_max_temperature_c", DEFAULT_HVAC_MAX_TEMPERATURE_C,),
             hvac_co2_threshold_ppm=cls.__number(payload, "hvac_co2_threshold_ppm", DEFAULT_HVAC_CO2_THRESHOLD_PPM,),
@@ -62,3 +71,10 @@ class LabConfig:
             raise ValueError(f"{key} must be numeric")
 
         return float(value)
+
+    @staticmethod
+    def __boolean(payload: dict[str, Any], key: str, default: bool) -> bool:
+        value = payload.get(key, default)
+        if not isinstance(value, bool):
+            raise ValueError(f"{key} must be boolean")
+        return value

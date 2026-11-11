@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+import uuid
 from dataclasses import asdict, dataclass
 from threading import Event, Lock, Thread, current_thread
 from typing import Any, Optional
@@ -10,6 +11,7 @@ from typing import Any, Optional
 from CSRC.lab import lab_topics
 from CSRC.lab.lab_config import LabConfig
 from CSRC.mqtt_client import MQTTClient, MQTTMessageHandler
+from CSRC.notification.notification_topics import lab_notification_topic
 from CSRC.scheduler import Scheduler
 from services.sensor_simulator.scenarios import build_scenario
 from services.lab_controller.lab_session import LabEvaluation, LabSession
@@ -310,9 +312,11 @@ class LabController:
         for session in sessions:
             evaluation = session.tick()
 
-            if evaluation.after != evaluation.before:
+            state_changed = evaluation.after != evaluation.before
+            if state_changed or evaluation.notification_action is not None:
                 self.__publish_evaluation(session, evaluation)
-                self.__publish_state(session)
+                if state_changed:
+                    self.__publish_state(session)
 
 
     def __publish_evaluation(self, session: LabSession, evaluation: LabEvaluation) -> None:
@@ -340,6 +344,31 @@ class LabController:
                 "Alert → ACTIVE" if action.active else "Alert → CLEARED",
                 reason=action.reason,
             )
+
+        if evaluation.notification_action is not None and session.config.enable_test_notifications:
+            action = evaluation.notification_action
+            event_id = uuid.uuid4().hex
+            self.__mqtt_client.publish(
+                lab_notification_topic(session_id, session.room_id),
+                {
+                    "event_id": event_id,
+                    "room_id": session.room_id,
+                    "session_id": session_id,
+                    "notification_type": action.notification_type,
+                    "reason": action.reason,
+                    "lab": True,
+                    "test": True,
+                },
+                qos=1,
+                retain=False,
+            )
+            self.__publish_event(
+                session_id,
+                "notification",
+                "Test email requested — open Mailpit to confirm delivery",
+                event_id=event_id,
+            )
+            LOGGER.info("Lab %s test notification requested (event_id=%s)", session_id, event_id)
 
         if evaluation.hvac_action is not None:
             action = evaluation.hvac_action

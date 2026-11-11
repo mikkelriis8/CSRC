@@ -26,6 +26,12 @@ class PowerAction:
     mode: str
     reason: str
 
+@dataclass(frozen=True, slots=True)
+class NotificationAction:
+    notification_type: str
+    reason: str
+
+
 class RoomController:
     def __init__(
         self,
@@ -36,6 +42,7 @@ class RoomController:
         hvac_max_temperature_c: float = 24.0,
         hvac_co2_threshold_ppm: float = 1000.0,
         power_threshold_kwh: float = 30.0,
+        notification_delay_seconds: float = 600.0,
     ) -> None:
         if not room_id:
             raise ValueError("room_id must not be empty")
@@ -43,9 +50,13 @@ class RoomController:
             raise ValueError("alert_delay_seconds must be greater than zero")
         if motion_hold_seconds <= 0:
             raise ValueError("motion_hold_seconds must be greater than zero")
+        if notification_delay_seconds <= 0:
+            raise ValueError("notification_delay_seconds must be greater than zero")
 
         self.__state = RoomState(room_id=room_id)
         self.__alert_delay_seconds = alert_delay_seconds
+        self.__notification_delay_seconds = notification_delay_seconds
+        self.__notification_emitted = False
         self.__violation_started_at: float | None = None
         self.__lock = Lock()
 
@@ -151,6 +162,21 @@ class RoomController:
             return PowerAction(mode=decision.mode.value, reason=decision.reason)
 
 
+    def evaluate_notification(self, *, now: float | None = None) -> NotificationAction | None:
+        with self.__lock:
+            if not self.__state.alert_active or self.__notification_emitted:
+                return None
+            if self.__violation_started_at is None:
+                return None
+
+            elapsed = self.__current_time(now) - self.__violation_started_at
+            if elapsed < self.__alert_delay_seconds + self.__notification_delay_seconds:
+                return None
+
+            self.__notification_emitted = True
+            return NotificationAction(notification_type="window_left_open", reason="window_open_while_unoccupied")
+
+
     def snapshot(self) -> RoomState:
         with self.__lock:
             return replace(self.__state)
@@ -176,6 +202,7 @@ class RoomController:
 
         if not violation_active:
             self.__violation_started_at = None
+            self.__notification_emitted = False
             if self.__state.alert_active:
                 self.__state.alert_active = False
                 return [AlertAction(active=False, reason="condition_cleared")]

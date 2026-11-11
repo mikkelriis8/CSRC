@@ -709,3 +709,6 @@ button {
         grid-column: 1 / -1;
     }
 }
+
+.lab-notification-toggle { display: flex; align-items: center; gap: 0.65rem; margin: 16px 0; font-size: 0.9rem; font-weight: 600; }
+.lab-notification-toggle input { width: 18px; height: 18px; flex: none; accent-color: #2563eb; }

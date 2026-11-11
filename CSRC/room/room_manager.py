@@ -16,13 +16,17 @@ class RoomManager:
         hvac_min_temperature_c: float = 20.0,
         hvac_max_temperature_c: float = 24.0,
         hvac_co2_threshold_ppm: float = 1000.0,
+        notification_delay_seconds: float = 600.0,
     ) -> None:
         if alert_delay_seconds <= 0:
             raise ValueError("alert_delay_seconds must be greater than zero")
         if motion_hold_seconds <= 0:
             raise ValueError("motion_hold_seconds must be greater than zero")
+        if notification_delay_seconds <= 0:
+            raise ValueError("notification_delay_seconds must be greater than zero")
 
         self.__alert_delay_seconds = alert_delay_seconds
+        self.__notification_delay_seconds = notification_delay_seconds
         self.__motion_hold_seconds = motion_hold_seconds
         self.__hvac_min_temperature_c = hvac_min_temperature_c
         self.__hvac_max_temperature_c = hvac_max_temperature_c
@@ -45,7 +49,8 @@ class RoomManager:
                     motion_hold_seconds=self.__motion_hold_seconds,
                     hvac_min_temperature_c=self.__hvac_min_temperature_c,
                     hvac_max_temperature_c=self.__hvac_max_temperature_c,
-                    hvac_co2_threshold_ppm=self.__hvac_co2_threshold_ppm
+                    hvac_co2_threshold_ppm=self.__hvac_co2_threshold_ppm,
+                    notification_delay_seconds=self.__notification_delay_seconds
                 )
                 self.__rooms[room_id] = room
                 LOGGER.info("Created room controller for room %s (alert delay %.1fs, motion hold %.1fs)", room_id, self.__alert_delay_seconds, self.__motion_hold_seconds)
