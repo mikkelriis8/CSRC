@@ -53,6 +53,13 @@
                     </div>
                 </label>
                 <label>
+                    <span>Notification delay (after alert)</span>
+                    <div class="input-with-unit">
+                        <input id="create-notification-delay" type="number" min="0.25" step="0.25" value="5">
+                        <small>seconds</small>
+                    </div>
+                </label>
+                <label>
                     <span>Motion hold</span>
                     <div class="input-with-unit">
                         <input id="create-motion-hold" type="number" min="0.25" step="0.25" value="5">
@@ -60,6 +67,11 @@
                     </div>
                 </label>
             </div>
+
+            <label class="lab-notification-toggle">
+                <input id="create-notifications-enabled" type="checkbox">
+                <span>Enable test email for this Lab session (Mailpit only)</span>
+            </label>
 
             <button id="create-session" class="primary-button" type="button">
                 Create isolated lab
@@ -161,7 +173,7 @@
                         <div id="output-alert-card">
                             <span class="metric-label">Alert</span>
                             <strong id="output-alert">Clear</strong>
-                            <small>Lab-only; no external notification</small>
+                            <small>Lab alerts remain isolated; test email requires explicit opt-in.</small>
                         </div>
                     </div>
                 </section>
@@ -280,6 +292,13 @@
                                 </div>
                             </label>
                             <label>
+                                <span>Notification delay (after alert)</span>
+                                <div class="input-with-unit">
+                                    <input id="active-notification-delay" type="number" min="0.25" step="0.25" value="5">
+                                    <small>seconds</small>
+                                </div>
+                            </label>
+                            <label>
                                 <span>Motion hold</span>
                                 <div class="input-with-unit">
                                     <input id="active-motion-hold" type="number" min="0.25" step="0.25" value="5">
@@ -308,6 +327,11 @@
                                 </div>
                             </label>
                         </div>
+                        <label class="lab-notification-toggle">
+                            <input id="active-notifications-enabled" type="checkbox">
+                            <span>Allow test email (takes effect on Reset)</span>
+                        </label>
+                        <p class="helper-text">Test messages go to Mailpit at <a href="http://localhost:8025" target="_blank" rel="noopener noreferrer">localhost:8025</a>, never to normal staff recipients.</p>
                     </section>
                 </aside>
             </div>

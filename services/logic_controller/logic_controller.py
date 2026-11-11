@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
 from dataclasses import asdict
 from typing import Optional
 
 from CSRC import topics
+from CSRC.notification.notification_topics import production_notification_topic
 from CSRC.mqtt_client import MQTTClient, MQTTMessageHandler
-from CSRC.room.room_controller import AlertAction, HVACAction, RoomController
+from CSRC.room.room_controller import AlertAction, HVACAction, NotificationAction, RoomController
 from CSRC.room.room_manager import RoomManager
 from CSRC.scheduler import Scheduler
 
@@ -19,6 +21,7 @@ class LogicController:
     DEFAULT_MQTT_BROKER_PORT = 1883
     DEFAULT_ALERT_DELAY_SECONDS = 300.0
     DEFAULT_MOTION_HOLD_SECONDS = 300.0
+    DEFAULT_NOTIFICATION_DELAY_SECONDS = 600.0
     DEFAULT_EVALUATION_INTERVAL_SECONDS = 1.0
 
     DEFAULT_HVAC_MIN_TEMPERATURE_C = 20.0
@@ -31,6 +34,7 @@ class LogicController:
         mqtt_port: Optional[int] = None,
         alert_delay_seconds: Optional[float] = None,
         motion_hold_seconds: Optional[float] = None,
+        notification_delay_seconds: Optional[float] = None,
         evaluation_interval_seconds: Optional[float] = None,
     ) -> None:
         self.__mqtt_host = mqtt_host or os.getenv("MQTT_BROKER_HOST", self.DEFAULT_MQTT_BROKER_HOST)
@@ -46,6 +50,11 @@ class LogicController:
             if motion_hold_seconds is not None
             else float(os.getenv("MOTION_HOLD_SECONDS", str(self.DEFAULT_MOTION_HOLD_SECONDS)))
         )
+        self.__notification_delay_seconds = (
+            notification_delay_seconds
+            if notification_delay_seconds is not None
+            else float(os.getenv("NOTIFICATION_DELAY_SECONDS", str(self.DEFAULT_NOTIFICATION_DELAY_SECONDS)))
+        )
         self.__evaluation_interval_seconds = (
             evaluation_interval_seconds
             if evaluation_interval_seconds is not None
@@ -57,6 +66,7 @@ class LogicController:
         self.__room_manager = RoomManager(
             alert_delay_seconds=self.__alert_delay_seconds,
             motion_hold_seconds=self.__motion_hold_seconds,
+            notification_delay_seconds=self.__notification_delay_seconds,
             hvac_min_temperature_c=float(os.getenv("HVAC_MIN_TEMPERATURE_C", str(self.DEFAULT_HVAC_MIN_TEMPERATURE_C))),
             hvac_max_temperature_c=float(os.getenv("HVAC_MAX_TEMPERATURE_C", str(self.DEFAULT_HVAC_MAX_TEMPERATURE_C))),
             hvac_co2_threshold_ppm=float(os.getenv("HVAC_CO2_THRESHOLD_PPM", str(self.DEFAULT_HVAC_CO2_THRESHOLD_PPM))),
@@ -125,6 +135,7 @@ class LogicController:
 
         hvac_action = room.evaluate_hvac()
         self.__publish_hvac_action(room, hvac_action)
+        self.__publish_notification_action(room, room.evaluate_notification())
 
         self.__publish_room_state(room)
 
@@ -135,11 +146,13 @@ class LogicController:
 
             alert_actions = room.tick()
             hvac_action = room.evaluate_hvac()
+            notification_action = room.evaluate_notification()
 
             after_state = room.snapshot()
 
             self.__publish_alert_actions(room, alert_actions)
             self.__publish_hvac_action(room, hvac_action)
+            self.__publish_notification_action(room, notification_action)
 
             if after_state != before_state:
                 self.__publish_room_state(room)
@@ -204,6 +217,26 @@ class LogicController:
             retain=True
         )
         LOGGER.info("Room %s hvac_mode=%s reason=%s", room.room_id, action.mode, action.reason)
+
+
+    def __publish_notification_action(self, room: RoomController, action: NotificationAction | None) -> None:
+        if action is None:
+            return
+
+        event_id = uuid.uuid4().hex
+        self.__mqtt_client.publish(
+            production_notification_topic(room.room_id),
+            {
+                "event_id": event_id,
+                "room_id": room.room_id,
+                "notification_type": action.notification_type,
+                "reason": action.reason,
+                "lab": False,
+            },
+            qos=1,
+            retain=False,
+        )
+        LOGGER.warning("Room %s notification escalation requested (event_id=%s)", room.room_id, event_id)
 
 
     def __publish_room_state(self, room: RoomController):

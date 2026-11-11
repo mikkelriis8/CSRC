@@ -43,6 +43,7 @@ services:
       HVAC_MIN_TEMPERATURE_C: "20"
       HVAC_MAX_TEMPERATURE_C: "24"
       HVAC_CO2_THRESHOLD_PPM: "1000"
+      NOTIFICATION_DELAY_SECONDS: "600"
     depends_on:
       mqtt:
         condition: service_healthy
@@ -101,3 +102,32 @@ services:
       mqtt:
         condition: service_healthy
     stop_grace_period: 5s
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.notification.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      NOTIFICATION_FROM: "alerts@csrc.local"
+      STAFF_NOTIFICATION_RECIPIENT: "staff@csrc.local"
+      LAB_NOTIFICATION_RECIPIENT: "lab-test@csrc.local"
+      NOTIFICATION_ALLOW_LAB_TESTS: "true"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    stop_grace_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "500"

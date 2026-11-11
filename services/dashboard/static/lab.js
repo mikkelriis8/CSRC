@@ -1,6 +1,7 @@
 let sessionId = null;
 let pollHandle = null;
 let lastTimelineLength = 0;
+let displayedConfigSignature = null;
 
 const createPanel = document.getElementById("create-panel");
 const workspace = document.getElementById("lab-workspace");
@@ -13,6 +14,8 @@ function numberValue(id) {
 function activeConfig() {
     return {
         alert_delay_seconds: numberValue("active-alert-delay"),
+        notification_delay_seconds: numberValue("active-notification-delay"),
+        enable_test_notifications: document.getElementById("active-notifications-enabled").checked,
         motion_hold_seconds: numberValue("active-motion-hold"),
         hvac_min_temperature_c: numberValue("active-hvac-min"),
         hvac_max_temperature_c: numberValue("active-hvac-max"),
@@ -23,6 +26,8 @@ function activeConfig() {
 function createConfig() {
     return {
         alert_delay_seconds: numberValue("create-alert-delay"),
+        notification_delay_seconds: numberValue("create-notification-delay"),
+        enable_test_notifications: document.getElementById("create-notifications-enabled").checked,
         motion_hold_seconds: numberValue("create-motion-hold"),
         hvac_min_temperature_c: 20,
         hvac_max_temperature_c: 24,
@@ -60,11 +65,16 @@ async function createSession() {
         });
 
         sessionId = result.session_id;
+        displayedConfigSignature = null;
         document.getElementById("session-id").textContent = sessionId;
         document.getElementById("active-alert-delay").value =
             document.getElementById("create-alert-delay").value;
         document.getElementById("active-motion-hold").value =
             document.getElementById("create-motion-hold").value;
+        document.getElementById("active-notification-delay").value =
+            document.getElementById("create-notification-delay").value;
+        document.getElementById("active-notifications-enabled").checked =
+            document.getElementById("create-notifications-enabled").checked;
 
         createPanel.hidden = true;
         workspace.hidden = false;
@@ -158,6 +168,7 @@ async function deleteSession() {
 
     stopPolling();
     sessionId = null;
+    displayedConfigSignature = null;
     workspace.hidden = true;
     createPanel.hidden = false;
     connectionStatus.textContent = "Lab ready";
@@ -234,11 +245,17 @@ function renderSession(session) {
     document.getElementById("session-id").textContent = session.session_id;
     document.getElementById("session-room-name").textContent = session.room_id;
 
-    if (session.config) {
+    const configSignature = session.config ? JSON.stringify(session.config) : null;
+    if (session.config && configSignature !== displayedConfigSignature) {
+        displayedConfigSignature = configSignature;
         document.getElementById("active-alert-delay").value =
             session.config.alert_delay_seconds;
         document.getElementById("active-motion-hold").value =
             session.config.motion_hold_seconds;
+        document.getElementById("active-notification-delay").value =
+            session.config.notification_delay_seconds;
+        document.getElementById("active-notifications-enabled").checked =
+            session.config.enable_test_notifications === true;
         document.getElementById("active-hvac-min").value =
             session.config.hvac_min_temperature_c;
         document.getElementById("active-hvac-max").value =
