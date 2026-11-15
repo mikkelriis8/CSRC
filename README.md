@@ -1,6 +1,6 @@
 # Campus Smart Room Control (CSRC)
 
-A project for the course **SWIOT-01 Internet of Things: Software Perspective** at Aarhus University
+A project for the course **SWIOT-01 Internet of Things: Software Perspective** at Aarhus University.
 
 ## Prerequisites
 
@@ -25,4 +25,3 @@ Start all services by running the Python startup module from the project root:
 ```text
 python -m startup.start_all
 ```
-test
