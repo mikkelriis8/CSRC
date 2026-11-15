@@ -9,14 +9,12 @@ OCCUPANCY_SENSOR = "occupancy"
 MOTION_SENSOR="motion"
 TEMPERATURE_SENSOR = "temperature"
 CO2_SENSOR = "co2"
-LIGHT_SENSOR = "light"
 POWER_SENSOR = "power"
 
 BOOLEAN_SENSORS = {
     WINDOW_SENSOR,
     OCCUPANCY_SENSOR,
     MOTION_SENSOR,
-    LIGHT_SENSOR,
 }
 
 NUMERIC_SENSORS = {
@@ -106,3 +104,9 @@ def hvac_command_topic(room_id: str) -> str:
         raise ValueError("room_id must not be empty")
 
     return f"{ROOT_TOPIC}/room/{room_id}/command/hvac"
+
+
+def light_command_topic(room_id: str) -> str:
+    if not room_id:
+        raise ValueError("room_id must not be empty")
+    return f"{ROOT_TOPIC}/room/{room_id}/command/light"

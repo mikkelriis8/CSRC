@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, replace
 from threading import Lock
 
 from CSRC.environment.hvac_controller import HVACController, HVACDecision
+from CSRC.equipment.equipment_logic import EquipmentLogic
+from CSRC.power.power_controller import PowerController, PowerDecision
 from CSRC.occupancy.occupancy_estimator import OccupancyEstimator
 from CSRC.room.room_state import RoomState
-from CSRC.equipment.equipment_logic import EquipmentLogic
-from CSRC.power.power_controller import PowerController
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,9 +23,18 @@ class HVACAction:
     mode: str
     reason: str
 
+
+@dataclass(frozen=True, slots=True)
 class PowerAction:
     mode: str
     reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class LightAction:
+    on: bool
+    reason: str
+
 
 @dataclass(frozen=True, slots=True)
 class NotificationAction:
@@ -41,8 +51,9 @@ class RoomController:
         hvac_min_temperature_c: float = 20.0,
         hvac_max_temperature_c: float = 24.0,
         hvac_co2_threshold_ppm: float = 1000.0,
-        power_threshold_kwh: float = 30.0,
         notification_delay_seconds: float = 600.0,
+        power_threshold_w: float = 1000.0,
+        light_delay_seconds: float = 300.0,
     ) -> None:
         if not room_id:
             raise ValueError("room_id must not be empty")
@@ -59,11 +70,12 @@ class RoomController:
         self.__notification_emitted = False
         self.__violation_started_at: float | None = None
         self.__lock = Lock()
+        self.__last_light_command: bool | None = None
 
         self.__occupancy_estimator = OccupancyEstimator(motion_hold_seconds=motion_hold_seconds)
         self.__hvac_controller = HVACController(min_temperature_c=hvac_min_temperature_c, max_temperature_c=hvac_max_temperature_c, co2_threshold_ppm=hvac_co2_threshold_ppm)
-        self.__power_controller = PowerController(power_threshold_kwh=power_threshold_kwh)
-        self.__equipment_logic = EquipmentLogic(self.__state);
+        self.__power_controller = PowerController(power_threshold_w=power_threshold_w)
+        self.__equipment_logic = EquipmentLogic(self.__state, light_delay_seconds=light_delay_seconds)
 
 
     @property
@@ -93,8 +105,8 @@ class RoomController:
             t = self.__current_time(now)
             self.__state.motion_detected = motion_detected
             self.__occupancy_estimator.update_motion(motion_detected, now=t)
+            self.__equipment_logic.update_motion(motion_detected, now=t)
             self.__refresh_room_in_use(t)
-            self.__equipment_logic.update_light(self.__state.motion_detected)
             return self.__evaluate_alert(t)
 
 
@@ -109,11 +121,12 @@ class RoomController:
         with self.__lock:
             self.__state.co2_ppm = co2_ppm
 
-    def update_power(self, power_kwh: float) -> None:
-        if power_kwh < 0:
-            raise ValueError("power_kwh must be zero or greater")
-        with self.lock:
-            self.__state.power_kwh = power_kwh
+
+    def update_power(self, power_w: float) -> None:
+        if isinstance(power_w, bool) or not isinstance(power_w, (int, float)) or not math.isfinite(power_w) or power_w < 0:
+            raise ValueError("power_w must be a non-negative finite number")
+        with self.__lock:
+            self.__state.power_w = float(power_w)
 
 
     def tick(self, *, now: float | None = None) -> list[AlertAction]:
@@ -144,22 +157,24 @@ class RoomController:
 
                 return HVACAction(mode=decision.mode.value, reason=decision.reason)
 
+
     def evaluate_power(self) -> PowerAction | None:
         with self.__lock:
-            decision = self.__power_controller.decide(
-                power_kwh=self.__state.power_kwh,
-            )
-
-            if decision is None:
+            decision = self.__power_controller.decide(power_w=self.__state.power_w)
+            if decision is None or (self.__state.power_mode == decision.mode.value and self.__state.power_reason == decision.reason):
                 return None
-
-            if self.__same_power_state(decision):
-                return None
-
             self.__state.power_mode = decision.mode.value
-            self.__state.power_mode = decision.reason
-
+            self.__state.power_reason = decision.reason
             return PowerAction(mode=decision.mode.value, reason=decision.reason)
+
+
+    def evaluate_light(self) -> LightAction | None:
+        with self.__lock:
+            state = self.__state.light_on
+            if state is None or state == self.__last_light_command:
+                return None
+            self.__last_light_command = state
+            return LightAction(on=state, reason="motion_detected" if state else "motion_timeout")
 
 
     def evaluate_notification(self, *, now: float | None = None) -> NotificationAction | None:
@@ -194,8 +209,6 @@ class RoomController:
     def __same_hvac_state(self, decision: HVACDecision) -> bool:
         return self.__state.hvac_mode == decision.mode.value and self.__state.hvac_reason == decision.reason
 
-    def __same_power_state(self, decision: PowerDecision) -> bool:
-        return self.__state.power_mode_mode == decision.mode.value and self.__state.power_reason == decision.reason
 
     def __evaluate_alert(self, now: float) -> list[AlertAction]:
         violation_active = self.__state.window_open is True and self.__state.room_in_use is False
@@ -216,7 +229,4 @@ class RoomController:
             self.__state.alert_active = True
             return [AlertAction(active=True, reason="window_open_while_unoccupied")]
 
-        if not self.__state.alert_active and (now - self.__violation_started_at) >= self.__alert_delay_seconds:
-            self.__state.alert_active = True
-            return [AlertAction(active=True, reason="power_exceeds_max_kwh")]
         return []

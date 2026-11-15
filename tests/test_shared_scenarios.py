@@ -16,8 +16,9 @@ class SharedScenarioTests(unittest.TestCase):
                 "motion_grace_period",
                 "hvac_demo",
             ),
-            AVAILABLE_SCENARIOS,
+            AVAILABLE_SCENARIOS[:5],
         )
+        self.assertIn("power_and_lighting", AVAILABLE_SCENARIOS)
 
 
     def test_simulator_wrapper_uses_shared_definition(self) -> None:

@@ -20,6 +20,8 @@ function activeConfig() {
         hvac_min_temperature_c: numberValue("active-hvac-min"),
         hvac_max_temperature_c: numberValue("active-hvac-max"),
         hvac_co2_threshold_ppm: numberValue("active-co2-threshold"),
+        power_threshold_w: numberValue("active-power-threshold"),
+        light_delay_seconds: numberValue("active-light-delay"),
     };
 }
 
@@ -32,6 +34,8 @@ function createConfig() {
         hvac_min_temperature_c: 20,
         hvac_max_temperature_c: 24,
         hvac_co2_threshold_ppm: 1000,
+        power_threshold_w: numberValue("create-power-threshold"),
+        light_delay_seconds: numberValue("create-light-delay"),
     };
 }
 
@@ -75,6 +79,10 @@ async function createSession() {
             document.getElementById("create-notification-delay").value;
         document.getElementById("active-notifications-enabled").checked =
             document.getElementById("create-notifications-enabled").checked;
+        document.getElementById("active-power-threshold").value =
+            document.getElementById("create-power-threshold").value;
+        document.getElementById("active-light-delay").value =
+            document.getElementById("create-light-delay").value;
 
         createPanel.hidden = true;
         workspace.hidden = false;
@@ -232,6 +240,9 @@ function formatReason(reason) {
         temperature_low: "Temperature below target",
         temperature_high: "Temperature above target",
         normal_conditions: "Normal conditions",
+        zero_power: "No power draw",
+        within_threshold: "Within power threshold",
+        above_threshold: "Above power threshold",
     };
 
     if (!reason) {
@@ -262,6 +273,10 @@ function renderSession(session) {
             session.config.hvac_max_temperature_c;
         document.getElementById("active-co2-threshold").value =
             session.config.hvac_co2_threshold_ppm;
+        document.getElementById("active-power-threshold").value =
+            session.config.power_threshold_w;
+        document.getElementById("active-light-delay").value =
+            session.config.light_delay_seconds;
     }
 
     renderRoom(session.room);
@@ -288,6 +303,11 @@ function renderRoom(room) {
     person.classList.toggle("visible", room.occupied === true);
     presence.classList.toggle("visible", room.room_in_use === true);
     motion.classList.toggle("visible", room.motion_detected === true);
+    scene.classList.toggle("lights-on", room.light_on === true);
+    scene.classList.toggle("power-high", room.power_mode === "high");
+    document.getElementById("lamp-visual").classList.toggle("on", room.light_on === true);
+    document.getElementById("lamp-label").textContent =
+        room.light_on === null || room.light_on === undefined ? "LIGHT UNKNOWN" : room.light_on ? "LIGHT ON" : "LIGHT OFF";
 
     scene.classList.toggle("alert-active", room.alert_active === true);
     beacon.classList.toggle("active", room.alert_active === true);
@@ -303,6 +323,8 @@ function renderRoom(room) {
         formatNumber(room.temperature_c, "°C", 1);
     document.getElementById("visual-co2").textContent =
         formatNumber(room.co2_ppm, "ppm");
+    document.getElementById("visual-power").textContent =
+        formatNumber(room.power_w, "W");
 
     document.getElementById("window-value").textContent =
         formatBoolean(room.window_open, "Open", "Closed");
@@ -326,6 +348,12 @@ function renderRoom(room) {
     document.getElementById("output-hvac").textContent = hvacMode.toUpperCase();
     document.getElementById("output-hvac-reason").textContent =
         formatReason(room.hvac_reason);
+    document.getElementById("output-light").textContent =
+        formatBoolean(room.light_on, "On", "Off");
+    document.getElementById("output-power").textContent =
+        room.power_mode ? `${room.power_mode.toUpperCase()} · ${formatNumber(room.power_w, "W")}` : "Unknown";
+    document.getElementById("output-power-reason").textContent = formatReason(room.power_reason);
+    document.getElementById("output-power-card").classList.toggle("power-high", room.power_mode === "high");
 
     const alertCard = document.getElementById("output-alert-card");
     alertCard.classList.toggle("active", room.alert_active === true);
@@ -340,6 +368,10 @@ function renderEmptyRoom() {
         motion_detected: null,
         temperature_c: null,
         co2_ppm: null,
+        power_w: null,
+        power_mode: null,
+        power_reason: null,
+        light_on: null,
         room_in_use: null,
         alert_active: false,
         hvac_mode: null,
@@ -436,6 +468,14 @@ co2Input.addEventListener("input", () => {
 });
 document.getElementById("apply-co2").addEventListener("click", () => {
     sendSensor("co2", Number(co2Input.value));
+});
+
+const powerInput = document.getElementById("power-input");
+powerInput.addEventListener("input", () => {
+    document.getElementById("power-preview").textContent = `${Number(powerInput.value).toFixed(0)} W`;
+});
+document.getElementById("apply-power").addEventListener("click", () => {
+    sendSensor("power", Number(powerInput.value));
 });
 
 renderEmptyRoom();

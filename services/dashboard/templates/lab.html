@@ -66,6 +66,20 @@
                         <small>seconds</small>
                     </div>
                 </label>
+                <label>
+                    <span>High-power threshold</span>
+                    <div class="input-with-unit">
+                        <input id="create-power-threshold" type="number" min="1" step="50" value="1000">
+                        <small>W</small>
+                    </div>
+                </label>
+                <label>
+                    <span>Lights-off delay</span>
+                    <div class="input-with-unit">
+                        <input id="create-light-delay" type="number" min="0.25" step="0.25" value="5">
+                        <small>seconds</small>
+                    </div>
+                </label>
             </div>
 
             <label class="lab-notification-toggle">
@@ -113,6 +127,12 @@
                                 <span>Window</span>
                             </div>
 
+                            <div id="lamp-visual" class="lamp-visual" aria-label="Virtual ceiling light">
+                                <span class="lamp-glow"></span>
+                                <span class="lamp-fixture"></span>
+                                <small id="lamp-label">LIGHT UNKNOWN</small>
+                            </div>
+
                             <div id="hvac-visual" class="hvac-visual">
                                 <div class="hvac-unit">
                                     <span class="hvac-grille"></span>
@@ -157,6 +177,10 @@
                                 <small>CO₂</small>
                                 <strong id="visual-co2">Unknown</strong>
                             </div>
+                            <div>
+                                <small>Power</small>
+                                <strong id="visual-power">Unknown</strong>
+                            </div>
                         </div>
                     </div>
 
@@ -174,6 +198,16 @@
                             <span class="metric-label">Alert</span>
                             <strong id="output-alert">Clear</strong>
                             <small>Lab alerts remain isolated; test email requires explicit opt-in.</small>
+                        </div>
+                        <div>
+                            <span class="metric-label">Lighting</span>
+                            <strong id="output-light">Unknown</strong>
+                            <small>Desired light state from motion</small>
+                        </div>
+                        <div id="output-power-card">
+                            <span class="metric-label">Power</span>
+                            <strong id="output-power">Unknown</strong>
+                            <small id="output-power-reason">No reading yet</small>
                         </div>
                     </div>
                 </section>
@@ -236,6 +270,16 @@
                             <input id="co2-input" type="range" min="400" max="2500" step="50" value="700">
                             <button id="apply-co2" class="secondary-button compact" type="button">Apply CO₂</button>
                         </div>
+
+                        <div class="slider-control">
+                            <div class="slider-heading">
+                                <label for="power-input">Instantaneous power</label>
+                                <output id="power-preview">400 W</output>
+                            </div>
+                            <input id="power-input" type="range" min="0" max="2500" step="50" value="400">
+                            <button id="apply-power" class="secondary-button compact" type="button">Apply power reading</button>
+                        </div>
+                        <p class="helper-text">Lights are controlled by motion and the configured timeout. Click “Detect motion” to turn them on.</p>
                     </section>
 
                     <section class="lab-card">
@@ -324,6 +368,20 @@
                                 <div class="input-with-unit">
                                     <input id="active-co2-threshold" type="number" min="1" step="50" value="1000">
                                     <small>ppm</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>High-power threshold</span>
+                                <div class="input-with-unit">
+                                    <input id="active-power-threshold" type="number" min="1" step="50" value="1000">
+                                    <small>W</small>
+                                </div>
+                            </label>
+                            <label>
+                                <span>Lights-off delay</span>
+                                <div class="input-with-unit">
+                                    <input id="active-light-delay" type="number" min="0.25" step="0.25" value="5">
+                                    <small>seconds</small>
                                 </div>
                             </label>
                         </div>

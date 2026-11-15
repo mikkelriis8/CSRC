@@ -112,5 +112,71 @@ class NotificationDispatchTests(unittest.TestCase):
         self.assertEqual(1, len([m for m in mqtt.messages if m[0] == topic]))
 
 
+    @patch("services.logic_controller.logic_controller.Scheduler", FakeScheduler)
+    @patch("services.logic_controller.logic_controller.MQTTClient", FakeMQTT)
+    def test_power_state_and_light_actuator_command(self):
+        logic = LogicController()
+        mqtt = logic._LogicController__mqtt_client
+
+        logic._LogicController__mqtt_event_received(MQTTMessageHandler(
+            "CSRC/room/111/sensor/power", json.dumps({"value": 1300}),
+        ))
+        state = [m for m in mqtt.messages if m[0] == "CSRC/room/111/state"][-1]
+        self.assertEqual(1300, state[1]["power_w"])
+        self.assertEqual("high", state[1]["power_mode"])
+        self.assertFalse(any(m[0].endswith("/command/alert") for m in mqtt.messages))
+
+        logic._LogicController__mqtt_event_received(MQTTMessageHandler(
+            "CSRC/room/111/sensor/motion", json.dumps({"value": True}),
+        ))
+        light_topic = "CSRC/room/111/command/light"
+        light_on = [m for m in mqtt.messages if m[0] == light_topic]
+        self.assertEqual(1, len(light_on))
+        self.assertEqual({"on": True, "reason": "motion_detected"}, light_on[0][1])
+        self.assertTrue(light_on[0][3])
+
+        room = logic._LogicController__room_manager.get_or_create("111")
+        room.update_motion(True, now=-1000)
+        logic._LogicController__evaluate_rooms()
+        lights = [m for m in mqtt.messages if m[0] == light_topic]
+        self.assertEqual(2, len(lights))
+        self.assertFalse(lights[-1][1]["on"])
+        logic._LogicController__evaluate_rooms()
+        self.assertEqual(2, len([m for m in mqtt.messages if m[0] == light_topic]))
+
+
+    @patch("services.lab_controller.lab_controller.Scheduler", FakeScheduler)
+    @patch("services.lab_controller.lab_controller.MQTTClient", FakeMQTT)
+    def test_lab_power_and_light_remain_isolated(self):
+        lab = LabController()
+        session_id = "abcd1234"
+        lab._LabController__mqtt_event_received(MQTTMessageHandler(
+            f"CSRC/lab/{session_id}/control/create",
+            json.dumps({"config": {"light_delay_seconds": 2, "power_threshold_w": 500}}),
+        ))
+        mqtt = lab._LabController__mqtt_client
+        mqtt.messages.clear()
+
+        for sensor, value in (("power", 800), ("motion", True)):
+            lab._LabController__mqtt_event_received(MQTTMessageHandler(
+                f"CSRC/lab/{session_id}/room/LAB-1/sensor/{sensor}",
+                json.dumps({"value": value}),
+            ))
+
+        commands = [m for m in mqtt.messages if m[0].endswith("/command/light")]
+        self.assertEqual(1, len(commands))
+        self.assertTrue(commands[0][1]["on"])
+        self.assertFalse(commands[0][3])
+        self.assertTrue(any(m[1].get("type") == "power" for m in mqtt.messages if m[0].endswith("/event")))
+        self.assertFalse(any(m[0].startswith("CSRC/room/") for m in mqtt.messages))
+
+        session = lab._LabController__sessions[session_id]
+        session._LabSession__room.update_motion(True, now=-1000)
+        lab._LabController__evaluate_sessions()
+        commands = [m for m in mqtt.messages if m[0].endswith("/command/light")]
+        self.assertEqual(2, len(commands))
+        self.assertFalse(commands[-1][1]["on"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -32,9 +32,8 @@ class TopicsTests(unittest.TestCase):
     def test_parse_light_sensor_topic(self):
         parsed = topics.parse_sensor_topic("CSRC/room/777/sensor/light")
 
-        self.assertIsNotNone(parsed)
-        self.assertEqual("777", parsed.room_id)
-        self.assertEqual(topics.LIGHT_SENSOR, parsed.sensor)
+        self.assertIsNone(parsed)
+        self.assertEqual("CSRC/room/777/command/light", topics.light_command_topic("777"))
 
 
     def test_parse_temperature_sensor_topic(self):
