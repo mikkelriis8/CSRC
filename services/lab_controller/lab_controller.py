@@ -370,6 +370,19 @@ class LabController:
             )
             LOGGER.info("Lab %s test notification requested (event_id=%s)", session_id, event_id)
 
+        if evaluation.power_action is not None:
+            action = evaluation.power_action
+            self.__publish_event(session_id, "power", f"Power → {action.mode.upper()}", reason=action.reason)
+
+        if evaluation.light_action is not None:
+            action = evaluation.light_action
+            self.__mqtt_client.publish(
+                lab_topics.lab_command_topic(session_id, session.room_id, "light"),
+                {"on": action.on, "reason": action.reason, "lab": True, "session_id": session_id},
+                qos=1, retain=False,
+            )
+            self.__publish_event(session_id, "light", "Lights → ON" if action.on else "Lights → OFF", reason=action.reason)
+
         if evaluation.hvac_action is not None:
             action = evaluation.hvac_action
             self.__mqtt_client.publish(
@@ -452,6 +465,7 @@ class LabController:
             "motion": "Motion",
             "temperature": "Temperature",
             "co2": "CO₂",
+            "power": "Power",
         }
 
         label = labels.get(sensor, sensor)
@@ -466,6 +480,8 @@ class LabController:
             rendered = f"{float(value):.1f} °C"
         elif sensor == "co2":
             rendered = f"{float(value):.0f} ppm"
+        elif sensor == "power":
+            rendered = f"{float(value):.0f} W"
         else:
             rendered = str(value)
 

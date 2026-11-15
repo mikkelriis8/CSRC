@@ -79,6 +79,19 @@ class LabWebAppTests(unittest.TestCase):
         self.assertEqual("LAB-1", response.get_json()["room_id"])
 
 
+    def test_power_controls_and_lab_page_are_available(self) -> None:
+        response = self.client.get("/lab")
+        self.assertEqual(200, response.status_code)
+        self.assertIn(b"power-input", response.data)
+        self.assertIn(b"active-light-delay", response.data)
+        self.assertIn(b"lamp-visual", response.data)
+
+        self.lab_service.create_session(LabConfig())
+        sent = self.client.post("/api/lab/sessions/test1234/sensor", json={"sensor": "power", "value": 1400})
+        self.assertEqual(200, sent.status_code)
+        self.assertEqual(("power", 1400), self.lab_service.last_sensor)
+
+
     def test_manual_sensor_route(self) -> None:
         self.lab_service.create_session(LabConfig())
 

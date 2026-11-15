@@ -9,6 +9,7 @@ AVAILABLE_SCENARIOS = (
     "window_left_open_then_return",
     "motion_grace_period",
     "hvac_demo",
+    "power_and_lighting",
 )
 
 SensorValue = bool | int | float
@@ -74,4 +75,16 @@ def build_scenario(name: str, *, step_delay_seconds: float = 1.0, return_delay_s
             ScenarioStep(step_delay_seconds, "temperature", 18.0),
         )
 
-    raise ValueError(f"Unknown simulator scenario: {name}. Expected one of: normal_use, window_left_open, window_left_open_then_return")
+    if name == "power_and_lighting":
+        return (
+            ScenarioStep(0.0, "window", False),
+            ScenarioStep(step_delay_seconds, "occupancy", True),
+            ScenarioStep(step_delay_seconds, "power", 400.0),
+            ScenarioStep(step_delay_seconds, "motion", True),
+            ScenarioStep(step_delay_seconds, "motion", False),
+            ScenarioStep(step_delay_seconds, "power", 1400.0),
+            ScenarioStep(step_delay_seconds, "power", 800.0),
+            ScenarioStep(return_delay_seconds, "power", 0.0),
+        )
+
+    raise ValueError(f"Unknown simulator scenario: {name}. Expected one of: {', '.join(AVAILABLE_SCENARIOS)}")

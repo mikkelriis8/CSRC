@@ -19,6 +19,10 @@ class RoomTwin:
     alert_active: bool
     hvac_mode: str | None
     hvac_reason: str | None
+    power_w: float | None = None
+    power_mode: str | None = None
+    power_reason: str | None = None
+    light_on: bool | None = None
 
     @classmethod
     def from_payload(cls, room_id: str, payload: dict[str, Any]) -> "RoomTwin":
@@ -40,6 +44,10 @@ class RoomTwin:
             alert_active=cls.__required_bool(payload, "alert_active"),
             hvac_mode=cls.__optional_string(payload, "hvac_mode"),
             hvac_reason=cls.__optional_string(payload, "hvac_reason"),
+            power_w=cls.__optional_number(payload, "power_w"),
+            power_mode=cls.__optional_string(payload, "power_mode"),
+            power_reason=cls.__optional_string(payload, "power_reason"),
+            light_on=cls.__optional_bool(payload, "light_on"),
         )
 
 

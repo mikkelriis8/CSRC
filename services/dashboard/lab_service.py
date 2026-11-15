@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import time
 import uuid
@@ -100,8 +101,10 @@ class LabService:
             if not isinstance(value, bool):
                 raise ValueError(f"{sensor} requires a boolean value")
         elif sensor in topics.NUMERIC_SENSORS:
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ValueError(f"{sensor} requires a numeric value")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"{sensor} requires a finite numeric value")
+            if sensor == topics.POWER_SENSOR and value < 0:
+                raise ValueError("power requires a non-negative number of watts")
 
         self.__mqtt_client.publish(
             lab_topics.lab_sensor_topic(session_id, self.ROOM_ID, sensor),

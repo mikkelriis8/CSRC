@@ -9,7 +9,7 @@ from typing import Optional
 from CSRC import topics
 from CSRC.notification.notification_topics import production_notification_topic
 from CSRC.mqtt_client import MQTTClient, MQTTMessageHandler
-from CSRC.room.room_controller import AlertAction, HVACAction, NotificationAction, RoomController
+from CSRC.room.room_controller import AlertAction, HVACAction, LightAction, NotificationAction, RoomController
 from CSRC.room.room_manager import RoomManager
 from CSRC.scheduler import Scheduler
 
@@ -27,6 +27,8 @@ class LogicController:
     DEFAULT_HVAC_MIN_TEMPERATURE_C = 20.0
     DEFAULT_HVAC_MAX_TEMPERATURE_C = 24.0
     DEFAULT_HVAC_CO2_THRESHOLD_PPM = 1000.0
+    DEFAULT_POWER_THRESHOLD_W = 1000.0
+    DEFAULT_LIGHT_DELAY_SECONDS = 300.0
 
     def __init__(
         self,
@@ -70,6 +72,8 @@ class LogicController:
             hvac_min_temperature_c=float(os.getenv("HVAC_MIN_TEMPERATURE_C", str(self.DEFAULT_HVAC_MIN_TEMPERATURE_C))),
             hvac_max_temperature_c=float(os.getenv("HVAC_MAX_TEMPERATURE_C", str(self.DEFAULT_HVAC_MAX_TEMPERATURE_C))),
             hvac_co2_threshold_ppm=float(os.getenv("HVAC_CO2_THRESHOLD_PPM", str(self.DEFAULT_HVAC_CO2_THRESHOLD_PPM))),
+            power_threshold_w=float(os.getenv("POWER_THRESHOLD_W", str(self.DEFAULT_POWER_THRESHOLD_W))),
+            light_delay_seconds=float(os.getenv("LIGHT_DELAY_SECONDS", str(self.DEFAULT_LIGHT_DELAY_SECONDS))),
         )
 
         self.__scheduler = Scheduler(interval_seconds=self.__evaluation_interval_seconds, callback=self.__evaluate_rooms, name="room-evaluation")
@@ -131,10 +135,20 @@ class LogicController:
                     return
                 LOGGER.info("Room %s co2_ppm=%.1f", room.room_id, value)
 
+            elif sensor_topic.sensor == topics.POWER_SENSOR:
+                try:
+                    room.update_power(value)
+                except ValueError:
+                    self.__log_invalid_payload(message)
+                    return
+                LOGGER.info("Room %s power_w=%.1f", room.room_id, value)
+
         self.__publish_alert_actions(room, alert_actions)
 
         hvac_action = room.evaluate_hvac()
         self.__publish_hvac_action(room, hvac_action)
+        self.__publish_power_decision(room, room.evaluate_power())
+        self.__publish_light_action(room, room.evaluate_light())
         self.__publish_notification_action(room, room.evaluate_notification())
 
         self.__publish_room_state(room)
@@ -146,12 +160,16 @@ class LogicController:
 
             alert_actions = room.tick()
             hvac_action = room.evaluate_hvac()
+            power_action = room.evaluate_power()
+            light_action = room.evaluate_light()
             notification_action = room.evaluate_notification()
 
             after_state = room.snapshot()
 
             self.__publish_alert_actions(room, alert_actions)
             self.__publish_hvac_action(room, hvac_action)
+            self.__publish_power_decision(room, power_action)
+            self.__publish_light_action(room, light_action)
             self.__publish_notification_action(room, notification_action)
 
             if after_state != before_state:
@@ -217,6 +235,23 @@ class LogicController:
             retain=True
         )
         LOGGER.info("Room %s hvac_mode=%s reason=%s", room.room_id, action.mode, action.reason)
+
+
+    @staticmethod
+    def __publish_power_decision(room: RoomController, action) -> None:
+        if action is not None:
+            LOGGER.info("Room %s power_mode=%s reason=%s", room.room_id, action.mode, action.reason)
+
+
+    def __publish_light_action(self, room: RoomController, action: LightAction | None) -> None:
+        if action is None:
+            return
+        self.__mqtt_client.publish(
+            topics.light_command_topic(room.room_id),
+            {"on": action.on, "reason": action.reason},
+            qos=1, retain=True,
+        )
+        LOGGER.info("Room %s light_on=%s reason=%s", room.room_id, action.on, action.reason)
 
 
     def __publish_notification_action(self, room: RoomController, action: NotificationAction | None) -> None:
