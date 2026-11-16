@@ -131,3 +131,40 @@ services:
       - "127.0.0.1:8025:8025"
     environment:
       MP_MAX_MESSAGES: "500"
+
+
+  cloud-mqtt-consumer:
+    build:
+      context: ./cloud_uploader
+      dockerfile: Dockerfile
+    command: ["python", "-u", "mqtt_consumer.py"]
+    environment:
+      MQTT_HOST: mqtt
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - cloud-uploader-data:/app/data
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cloud-retry-scheduler:
+    build:
+      context: ./cloud_uploader
+      dockerfile: Dockerfile
+    command:
+      - python
+      - -u
+      - -c
+      - "from sqlite_buffer import initialize_buffer; from retry_scheduler import run_retry_scheduler; initialize_buffer(); run_retry_scheduler(batch_size=10, poll_seconds=5)"
+    env_file:
+      - .env.cloud
+    environment:
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - cloud-uploader-data:/app/data
+    restart: unless-stopped
+
+
+volumes:
+  cloud-uploader-data:

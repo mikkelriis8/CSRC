@@ -222,3 +222,17 @@ __marimo__/
 # vscode
 .vscode/
 folder_structure.py
+
+
+
+# Cloud Uploader - Azure credentials
+.env.cloud
+
+# Cloud Uploader - Local database
+cloud_uploader/data/
+mqtt_buffer_before_sync.db
+
+# Python environment and cache
+cloud_uploader/.venv/
+__pycache__/
+*.pyc
