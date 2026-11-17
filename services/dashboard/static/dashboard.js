@@ -162,3 +162,138 @@ setInterval(
     () => loadRooms(true),
     1000
 );
+
+const cloudEndpoint = "/api/cloud/rooms/111/history";
+
+function formatCloudValue(value) {
+    if (value === null || value === undefined) {
+        return "Unknown";
+    }
+
+    if (typeof value === "object") {
+        return JSON.stringify(value);
+    }
+
+    return String(value);
+}
+
+
+
+function renderCloudHistory(data) {
+    const tbody = document.getElementById("cloud-history-body");
+
+    if (!Array.isArray(data.events)) {
+        throw new Error("Invalid Azure history response");
+    }
+
+    tbody.replaceChildren();
+
+    const labels = {
+        "sensors/temperature": "Temperature",
+        "sensors/co2": "CO₂",
+        "sensors/window": "Window",
+        "decision/room_use": "Room Use",
+        "decision/alarm": "Alarm",
+        "hvac/requested": "HVAC"
+    };
+
+    if (data.events.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 3;
+        cell.textContent = "No historical events found.";
+        return;
+    }
+
+    for (const event of data.events) {
+        const row = tbody.insertRow();
+
+        // Event time
+        const date = new Date(event.event_time);
+        row.insertCell().textContent =
+            event.event_time && !Number.isNaN(date.getTime())
+                ? date.toLocaleString()
+                : "Unknown";
+
+        // Sensor / Event name
+        const topic = event.topic ?? "";
+        const match = Object.keys(labels).find(
+            key => topic.endsWith(`/${key}/state`)
+        );
+
+        row.insertCell().textContent =
+            match ? labels[match] : topic || "Unknown";
+
+        // Historical value
+        let value = event.value;
+
+        if (value === null || value === undefined) {
+            value = "—";
+        } else if (match === "sensors/temperature") {
+            value = `${value} °C`;
+        } else if (match === "sensors/co2") {
+            value = `${value} ppm`;
+        } else if (match === "decision/room_use") {
+            value = value === true ? "In use" : "Not in use";
+        } else if (typeof value === "object") {
+            value = JSON.stringify(value);
+        }
+
+        row.insertCell().textContent = String(value);
+    }
+}
+
+
+
+let cloudRequestInProgress = false;
+
+async function loadCloudState() {
+    if (cloudRequestInProgress) {
+        return;
+    }
+
+    cloudRequestInProgress = true;
+
+    const status = document.getElementById("cloud-status");
+    const lastRefresh = document.getElementById("cloud-last-refresh");
+    const refreshButton = document.getElementById("cloud-refresh-button");
+
+    refreshButton.disabled = true;
+
+    try {
+        const response = await fetch(cloudEndpoint, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        renderCloudHistory(data);
+
+        status.textContent =
+             `Azure connected - ${data.events.length} historical events`;
+
+        lastRefresh.textContent =
+            `Last successful update: ${new Date().toLocaleTimeString()}`;
+
+    } catch (error) {
+        status.textContent =
+            `Azure unavailable: ${error.message}`;
+
+        console.error("Cloud state request failed:", error);
+
+    } finally {
+        refreshButton.disabled = false;
+        cloudRequestInProgress = false;
+    }
+}
+
+document.getElementById("cloud-refresh-button")
+    .addEventListener("click", loadCloudState);
+
+loadCloudState();
+
+setInterval(loadCloudState, 10000);

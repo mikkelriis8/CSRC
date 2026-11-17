@@ -90,6 +90,8 @@ services:
       context: .
       dockerfile: Dockerfile
     command: ["python", "-m", "services.dashboard.main"]
+    env_file:
+      - .env.dashboard
     environment:
       MQTT_BROKER_HOST: mqtt
       MQTT_BROKER_PORT: "1883"

@@ -53,6 +53,60 @@
         </section>
 
         <section id="room-grid" class="room-grid" aria-live="polite"></section>
+
+        <section id="cloud-section" class="cloud-section">
+
+            <div class="cloud-header">
+                <div>
+                    <p class="eyebrow">Microsoft Azure</p>
+                    <h2>Azure Historical Data</h2>
+                    <p class="subtitle">
+                        Latest 20 events stored in Azure Table Storage - RoomEvents
+                    </p>
+                </div>
+
+                <button id="cloud-refresh-button"
+                        class="cloud-refresh-button"
+                        type="button">
+                    Refresh History
+                </button>
+            </div>
+
+            <div class="cloud-status-panel">
+                <span id="cloud-status">
+                    Waiting for Azure connection...
+                </span>
+
+                <span id="cloud-last-refresh">
+                    Not updated yet
+                </span>
+            </div>
+
+
+            <div class="cloud-history-container">
+                <table class="cloud-history-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Sensor / Event</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="cloud-history-body">
+                        <tr>
+                            <td colspan="3">
+                                Waiting for historical data from Azure...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+        </section>
+
+
     </main>
 
     <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
