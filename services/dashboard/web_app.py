@@ -11,10 +11,12 @@ from services.dashboard.lab_service import LabService
 from services.dashboard.lab_store import LabStore
 
 
+
 from services.dashboard.cloud_state_client import (
     CloudStateError,
-    fetch_cloud_room_state,
+    fetch_cloud_room_history,
 )
+
 
 
 def create_app(store: DigitalTwinStore, *, lab_store: LabStore | None = None, lab_service: LabService | None = None) -> Flask:
@@ -36,14 +38,16 @@ def create_app(store: DigitalTwinStore, *, lab_store: LabStore | None = None, la
         return jsonify([asdict(twin) for twin in store.get_all()])
 
 
-    @app.get("/api/cloud/rooms/111/state")
-    def get_cloud_room_state():
+
+    @app.get("/api/cloud/rooms/111/history")
+    def get_cloud_room_history():
         try:
-            cloud_data = fetch_cloud_room_state()
+            history_data = fetch_cloud_room_history()
+
         except CloudStateError as error:
             return jsonify({"error": str(error)}), 502
 
-        return jsonify(cloud_data), 200
+        return jsonify(history_data), 200
 
 
     @app.get("/api/lab/scenarios")

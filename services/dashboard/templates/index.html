@@ -59,16 +59,16 @@
             <div class="cloud-header">
                 <div>
                     <p class="eyebrow">Microsoft Azure</p>
-                    <h2>Azure Cloud State</h2>
+                    <h2>Azure Historical Data</h2>
                     <p class="subtitle">
-                        Latest Room 111 states stored in Azure Table Storage
+                        Latest 20 events stored in Azure Table Storage - RoomEvents
                     </p>
                 </div>
 
                 <button id="cloud-refresh-button"
                         class="cloud-refresh-button"
                         type="button">
-                    Refresh Cloud State
+                    Refresh History
                 </button>
             </div>
 
@@ -82,15 +82,27 @@
                 </span>
             </div>
 
-            <div id="cloud-state-grid"
-                class="room-grid"
-                aria-live="polite">
 
-                <div class="room-card">
-                    <p>Cloud data has not been loaded yet.</p>
-                </div>
+            <div class="cloud-history-container">
+                <table class="cloud-history-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Sensor / Event</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
 
+                    <tbody id="cloud-history-body">
+                        <tr>
+                            <td colspan="3">
+                                Waiting for historical data from Azure...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
+
 
         </section>
 

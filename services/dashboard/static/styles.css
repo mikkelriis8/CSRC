@@ -372,3 +372,44 @@ code { padding: 2px 6px; border-radius: 6px; background: #f2f4f7; }
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
+
+/* Azure Historical Data Table */
+
+.cloud-history-container {
+    overflow-x: auto;
+    background: white;
+    border: 1px solid #e0e5ec;
+    border-radius: 14px;
+}
+
+.cloud-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.cloud-history-table th {
+    padding: 16px;
+    background: #f8fafc;
+    color: #475467;
+    font-size: 0.85rem;
+    border-bottom: 1px solid #e0e5ec;
+}
+
+.cloud-history-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #eef1f5;
+    font-size: 0.9rem;
+}
+
+.cloud-history-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.cloud-history-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.cloud-history-table td:last-child {
+    font-weight: 600;
+}
