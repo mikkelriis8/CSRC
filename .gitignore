@@ -222,3 +222,18 @@ __marimo__/
 # vscode
 .vscode/
 folder_structure.py
+
+# Azure Functions Backend - Local configuration
+azure_backend/local.settings.json
+
+# Python virtual environments and packages
+azure_backend/.venv/
+azure_backend/.python_packages/
+azure_backend/__pycache__/
+azure_backend/.vscode/
+*.pyc
+
+# Local Azurite storage
+azure_backend/__blobstorage__/
+azure_backend/__queuestorage__/
+azure_backend/__azurite_db_*
