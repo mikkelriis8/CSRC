@@ -53,6 +53,48 @@
         </section>
 
         <section id="room-grid" class="room-grid" aria-live="polite"></section>
+
+        <section id="cloud-section" class="cloud-section">
+
+            <div class="cloud-header">
+                <div>
+                    <p class="eyebrow">Microsoft Azure</p>
+                    <h2>Azure Cloud State</h2>
+                    <p class="subtitle">
+                        Latest Room 111 states stored in Azure Table Storage
+                    </p>
+                </div>
+
+                <button id="cloud-refresh-button"
+                        class="cloud-refresh-button"
+                        type="button">
+                    Refresh Cloud State
+                </button>
+            </div>
+
+            <div class="cloud-status-panel">
+                <span id="cloud-status">
+                    Waiting for Azure connection...
+                </span>
+
+                <span id="cloud-last-refresh">
+                    Not updated yet
+                </span>
+            </div>
+
+            <div id="cloud-state-grid"
+                class="room-grid"
+                aria-live="polite">
+
+                <div class="room-card">
+                    <p>Cloud data has not been loaded yet.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
     </main>
 
     <script src="{{ url_for('static', filename='dashboard.js') }}"></script>

@@ -222,3 +222,7 @@ __marimo__/
 # vscode
 .vscode/
 folder_structure.py
+
+
+# Azure Dashboard - Local credentials
+.env.dashboard

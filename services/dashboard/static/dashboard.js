@@ -162,3 +162,163 @@ setInterval(
     () => loadRooms(true),
     1000
 );
+
+const cloudEndpoint = "/api/cloud/rooms/111/state";
+
+function formatCloudValue(value) {
+    if (value === null || value === undefined) {
+        return "Unknown";
+    }
+
+    if (typeof value === "object") {
+        return JSON.stringify(value);
+    }
+
+    return String(value);
+}
+
+
+function renderCloudState(data) {
+    const grid = document.getElementById("cloud-state-grid");
+    const states = data.states;
+
+    if (!Array.isArray(states)) {
+        throw new Error("Invalid cloud response format");
+    }
+
+    grid.replaceChildren();
+
+    if (states.length === 0) {
+        const message = document.createElement("p");
+        message.textContent = "No states stored in Azure yet.";
+        grid.appendChild(message);
+        return;
+    }
+
+    const labels = {
+        sensors_window_state: "Window",
+        sensors_temperature_state: "Temperature",
+        sensors_co2_state: "CO₂",
+        decision_room_use_state: "Room Use",
+        decision_alarm_state: "Alarm",
+        hvac_requested_state: "HVAC requested"
+    };
+
+    for (const state of states) {
+        const card = document.createElement("article");
+        card.className = "room-card cloud-state-card";
+
+        const label = document.createElement("p");
+        label.className = "room-label";
+        label.textContent =
+            labels[state.sensor] ?? state.sensor ?? "Unknown state";
+
+        const value = document.createElement("strong");
+        value.className = "cloud-state-value";
+
+        let displayValue = formatCloudValue(state.value);
+
+        if (state.sensor === "sensors_temperature_state") {
+            displayValue += " °C";
+        } else if (state.sensor === "sensors_co2_state") {
+            displayValue += " ppm";
+        } else if (state.sensor === "decision_room_use_state") {
+            displayValue =
+                state.value === true || state.value === "true"
+                    ? "In use"
+                    : state.value === false || state.value === "false"
+                        ? "Not in use"
+                        : displayValue;
+        }
+
+        value.textContent = displayValue;
+
+        const timestamp = document.createElement("p");
+        timestamp.className = "cloud-event-time";
+
+        const eventDate = new Date(state.event_time);
+        timestamp.textContent =
+            state.event_time && !Number.isNaN(eventDate.getTime())
+                ? `Stored event: ${eventDate.toLocaleString()}`
+                : "Event time unavailable";
+
+        const details = document.createElement("details");
+        details.className = "cloud-technical-details";
+
+        const summary = document.createElement("summary");
+        summary.textContent = "Technical Details";
+        details.appendChild(summary);
+
+        const fields = [
+            ["Topic", state.topic],
+            ["Source ID", state.source_id],
+            ["Sensor", state.sensor],
+            ["Sequence", state.sequence],
+            ["Event ID", state.event_id]
+        ];
+
+        for (const [name, fieldValue] of fields) {
+            const row = document.createElement("p");
+            row.textContent =
+                `${name}: ${formatCloudValue(fieldValue)}`;
+            details.appendChild(row);
+        }
+
+        card.append(label, value, timestamp, details);
+        grid.appendChild(card);
+    }
+}
+
+
+let cloudRequestInProgress = false;
+
+async function loadCloudState() {
+    if (cloudRequestInProgress) {
+        return;
+    }
+
+    cloudRequestInProgress = true;
+
+    const status = document.getElementById("cloud-status");
+    const lastRefresh = document.getElementById("cloud-last-refresh");
+    const refreshButton = document.getElementById("cloud-refresh-button");
+
+    refreshButton.disabled = true;
+
+    try {
+        const response = await fetch(cloudEndpoint, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        renderCloudState(data);
+
+        status.textContent =
+            `Azure connected - ${data.states.length} stored states`;
+
+        lastRefresh.textContent =
+            `Last successful update: ${new Date().toLocaleTimeString()}`;
+
+    } catch (error) {
+        status.textContent =
+            `Azure unavailable: ${error.message}`;
+
+        console.error("Cloud state request failed:", error);
+
+    } finally {
+        refreshButton.disabled = false;
+        cloudRequestInProgress = false;
+    }
+}
+
+document.getElementById("cloud-refresh-button")
+    .addEventListener("click", loadCloudState);
+
+loadCloudState();
+
+setInterval(loadCloudState, 10000);
