@@ -18,6 +18,7 @@ LOGGER = logging.getLogger(__name__)
 class MQTTMessageHandler:
     topic: str
     payload: str
+    retained: bool = False
     json: Any = field(init=False, default=None)
 
     def __post_init__(self) -> None:
@@ -34,8 +35,10 @@ class MQTTClient:
                  host: str,
                  on_message_clbk: Callable[[MQTTMessageHandler], None],
                  port: int = 1883,
-                 topics: Optional[list[str]] = None):
+                 topics: Optional[list[str]] = None,
+                 *, subscription_qos: int = 0):
 
+        self.__subscription_qos = subscription_qos
         self.__host = host
         self.__port = port
         self.__on_message_clbk = on_message_clbk
@@ -101,7 +104,7 @@ class MQTTClient:
         self.__connected.set()
 
         for topic in self.__topics:
-            client.subscribe(topic)
+            client.subscribe(topic, qos=self.__subscription_qos)
 
         LOGGER.info("Connected to MQTT broker %s:%s; subscribed to %s", self.__host, self.__port, ", ".join(self.__topics),)
 
@@ -128,7 +131,7 @@ class MQTTClient:
 
             try:
                 decoded_payload = message.payload.decode("utf-8")
-                self.__on_message_clbk(MQTTMessageHandler(topic=message.topic, payload=decoded_payload,))
+                self.__on_message_clbk(MQTTMessageHandler(topic=message.topic, payload=decoded_payload, retained=bool(message.retain)))
             except UnicodeDecodeError:
                 LOGGER.warning("Ignoring non-UTF-8 MQTT payload on topic %s", message.topic,)
             except Exception:

@@ -132,39 +132,40 @@ services:
     environment:
       MP_MAX_MESSAGES: "500"
 
-
   cloud-mqtt-consumer:
+    profiles: [cloud]
     build:
-      context: ./cloud_uploader
+      context: .
       dockerfile: Dockerfile
-    command: ["python", "-u", "mqtt_consumer.py"]
+    command: ["python", "-m", "services.cloud_uploader.main", "consumer"]
     environment:
-      MQTT_HOST: mqtt
-      PYTHONUNBUFFERED: "1"
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      CLOUD_BUFFER_PATH: /app/data/mqtt_buffer.db
     volumes:
       - cloud-uploader-data:/app/data
     depends_on:
       mqtt:
         condition: service_healthy
-    restart: unless-stopped
+    stop_grace_period: 15s
 
   cloud-retry-scheduler:
+    profiles: [cloud]
     build:
-      context: ./cloud_uploader
+      context: .
       dockerfile: Dockerfile
-    command:
-      - python
-      - -u
-      - -c
-      - "from sqlite_buffer import initialize_buffer; from retry_scheduler import run_retry_scheduler; initialize_buffer(); run_retry_scheduler(batch_size=10, poll_seconds=5)"
-    env_file:
-      - .env.cloud
+    command: ["python", "-m", "services.cloud_uploader.main", "uploader"]
     environment:
-      PYTHONUNBUFFERED: "1"
+      AZURE_INGEST_URL: "${AZURE_INGEST_URL:-}"
+      AZURE_FUNCTION_KEY: "${AZURE_FUNCTION_KEY:-}"
+      LOG_LEVEL: "INFO"
+      CLOUD_BUFFER_PATH: /app/data/mqtt_buffer.db
+      CLOUD_RETRY_INTERVAL_SECONDS: "5"
+      CLOUD_BATCH_SIZE: "10"
     volumes:
       - cloud-uploader-data:/app/data
-    restart: unless-stopped
-
+    stop_grace_period: 25s
 
 volumes:
   cloud-uploader-data:

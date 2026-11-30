@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import logging
 import shutil
 import subprocess
@@ -18,6 +19,9 @@ REQUIRED_SERVICES = {
     "mailpit",
 }
 
+CLOUD_SERVICES = {"cloud-mqtt-consumer", "cloud-retry-scheduler"}
+COMPOSE_OPTIONS: tuple[str, ...] = ()
+
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s",)
 LOGGER = logging.getLogger("CSRC.Startup")
@@ -25,7 +29,7 @@ LOGGER = logging.getLogger("CSRC.Startup")
 
 def _run_docker(*args: str, capture: bool = False,) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["docker", *args],
+        ["docker", "compose", *COMPOSE_OPTIONS, *args[1:]] if args and args[0] == "compose" else ["docker", *args],
         cwd=PROJECT_ROOT,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE if capture else None,
@@ -93,22 +97,23 @@ def _running_services() -> set[str]:
     }
 
 
-def _verify_services(timeout: float = 8.0) -> None:
+def _verify_services(timeout: float = 8.0, *, cloud: bool = False) -> None:
+    required = REQUIRED_SERVICES | CLOUD_SERVICES if cloud else REQUIRED_SERVICES
     deadline = time.monotonic() + timeout
 
     while time.monotonic() < deadline:
         running = _running_services()
 
-        if REQUIRED_SERVICES.issubset(running):
+        if required.issubset(running):
             time.sleep(1.0)
             running = _running_services()
-            if REQUIRED_SERVICES.issubset(running):
+            if required.issubset(running):
                 return
 
         time.sleep(0.5)
 
     running = _running_services()
-    missing = REQUIRED_SERVICES - running
+    missing = required - running
 
     LOGGER.error("CSRC service startup failed. Not running: %s", ", ".join(sorted(missing)) or "unknown",)
 
@@ -118,7 +123,7 @@ def _verify_services(timeout: float = 8.0) -> None:
         "logs",
         "--tail",
         "100",
-        *sorted(missing or REQUIRED_SERVICES),
+        *sorted(missing or required),
     )
 
     raise RuntimeError("One or more CSRC services exited during startup.")
@@ -129,13 +134,14 @@ def _show_status() -> None:
     _run_docker("compose", "ps")
 
 
-def _follow_logs() -> subprocess.Popen[str]:
+def _follow_logs(*, cloud: bool = False) -> subprocess.Popen[str]:
     LOGGER.info("Following CSRC service logs. Press Ctrl+C to stop CSRC.")
 
     return subprocess.Popen(
         [
             "docker",
             "compose",
+            *COMPOSE_OPTIONS,
             "logs",
             "--follow",
             "--tail",
@@ -145,6 +151,7 @@ def _follow_logs() -> subprocess.Popen[str]:
             "dashboard",
             "lab-controller",
             "notification-service",
+            *(sorted(CLOUD_SERVICES) if cloud else []),
         ],
         cwd=PROJECT_ROOT,
         shell=False,
@@ -158,24 +165,31 @@ def _stop_stack() -> None:
 
 
 def main() -> int:
+    global COMPOSE_OPTIONS
+    parser = argparse.ArgumentParser(description="Start CSRC")
+    parser.add_argument("--cloud", action="store_true", help="Enable the optional Azure uploader")
+    args = parser.parse_args()
+    COMPOSE_OPTIONS = ("--env-file", ".env.cloud", "--profile", "cloud") if args.cloud else ()
     logs_process: subprocess.Popen[str] | None = None
     stack_started = False
 
     try:
         LOGGER.info("Starting Campus Smart Room Control...")
+        if args.cloud and not (PROJECT_ROOT / ".env.cloud").is_file():
+            raise RuntimeError("Copy .env.cloud.example to .env.cloud and set Azure credentials first.")
         _validate_environment()
 
         _start_stack()
         stack_started = True
 
-        _verify_services()
+        _verify_services(cloud=args.cloud)
         _show_status()
 
         LOGGER.info("MQTT broker: localhost:1883")
         LOGGER.info("Dashboard: http://localhost:8080")
         LOGGER.info("Mailpit inbox: http://localhost:8025")
 
-        logs_process = _follow_logs()
+        logs_process = _follow_logs(cloud=args.cloud)
         return_code = logs_process.wait()
 
         return 0 if return_code in (0, 130) else return_code

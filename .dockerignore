@@ -11,3 +11,6 @@ logs/
 tests/
 *.pdf
 *.zip
+.env
+.env.*
+data/
