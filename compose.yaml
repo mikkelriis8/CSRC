@@ -1,0 +1,171 @@
+name: csrc
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.1.2-alpine
+    command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mosquitto_sub",
+          "-h",
+          "127.0.0.1",
+          "-p",
+          "1883",
+          "-t",
+          "$$SYS/broker/version",
+          "-C",
+          "1",
+          "-W",
+          "3"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 2s
+
+  logic-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.logic_controller.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      MQTT_ROOT_TOPIC: "CSRC/#"
+      LOG_LEVEL: "INFO"
+      ALERT_DELAY_SECONDS: "300"
+      EVALUATION_INTERVAL_SECONDS: "1"
+      MOTION_HOLD_SECONDS: "300"
+      HVAC_MIN_TEMPERATURE_C: "20"
+      HVAC_MAX_TEMPERATURE_C: "24"
+      HVAC_CO2_THRESHOLD_PPM: "1000"
+      NOTIFICATION_DELAY_SECONDS: "600"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+        restart: true
+    stop_grace_period: 5s
+
+  sensor-simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.sensor_simulator.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      SIMULATOR_ROOM_ID: "111"
+      SIMULATOR_SCENARIO: "hvac_demo"
+      SIMULATOR_STEP_DELAY_SECONDS: "1"
+      SIMULATOR_RETURN_DELAY_SECONDS: "10"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      logic-controller:
+        condition: service_started
+    stop_grace_period: 5s
+
+  lab-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.lab_controller.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      LAB_EVALUATION_INTERVAL_SECONDS: "0.25"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    stop_grace_period: 5s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.dashboard.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      DASHBOARD_HOST: "0.0.0.0"
+      DASHBOARD_PORT: "8080"
+      LOG_LEVEL: "INFO"
+    ports:
+      - "8080:8080"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    stop_grace_period: 5s
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.notification.main"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      NOTIFICATION_FROM: "alerts@csrc.local"
+      STAFF_NOTIFICATION_RECIPIENT: "staff@csrc.local"
+      LAB_NOTIFICATION_RECIPIENT: "lab-test@csrc.local"
+      NOTIFICATION_ALLOW_LAB_TESTS: "true"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    stop_grace_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "500"
+
+  cloud-mqtt-consumer:
+    profiles: [cloud]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.cloud_uploader.main", "consumer"]
+    environment:
+      MQTT_BROKER_HOST: mqtt
+      MQTT_BROKER_PORT: "1883"
+      LOG_LEVEL: "INFO"
+      CLOUD_BUFFER_PATH: /app/data/mqtt_buffer.db
+    volumes:
+      - cloud-uploader-data:/app/data
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    stop_grace_period: 15s
+
+  cloud-retry-scheduler:
+    profiles: [cloud]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "services.cloud_uploader.main", "uploader"]
+    environment:
+      AZURE_INGEST_URL: "${AZURE_INGEST_URL:-}"
+      AZURE_FUNCTION_KEY: "${AZURE_FUNCTION_KEY:-}"
+      LOG_LEVEL: "INFO"
+      CLOUD_BUFFER_PATH: /app/data/mqtt_buffer.db
+      CLOUD_RETRY_INTERVAL_SECONDS: "5"
+      CLOUD_BATCH_SIZE: "10"
+    volumes:
+      - cloud-uploader-data:/app/data
+    stop_grace_period: 25s
+
+volumes:
+  cloud-uploader-data:
